@@ -22,10 +22,10 @@ public :: VIS_DIR, VIS_DIF, NIR_DIR, NIR_DIF
 
 ! parameters facilitate the use of 4-D arrays for shortwave radiation and
 ! albedos within SIS2.
-integer, parameter :: VIS_DIR=1 !< Indicates the visible direct band
-integer, parameter :: VIS_DIF=2 !< Indicates the visible diffuse band
-integer, parameter :: NIR_DIR=3 !< Indicates the near-infrared direct band
-integer, parameter :: NIR_DIF=4 !< Indicates the near-infrared diffuse band
+integer, parameter :: VIS_DIR = 1 !< Indicates the visible direct band
+integer, parameter :: VIS_DIF = 2 !< Indicates the visible diffuse band
+integer, parameter :: NIR_DIR = 3 !< Indicates the near-infrared direct band
+integer, parameter :: NIR_DIF = 4 !< Indicates the near-infrared diffuse band
 
 !> This type contains the parameters regulating sea-ice optics.
 type, public :: SIS_optics_CS ; private
@@ -74,11 +74,13 @@ subroutine SIS_optics_init(param_file, US, CS, slab_optics)
   !  parameterization for solar radiation in the sea ice component of the
   !  Community Climate System Model, NCAR/TN+472+STR.
   !
-  real :: deltaEdd_R_ice  ! delta-Eddington ice albedo tuning, non-dim.
-  real :: deltaEdd_R_snow ! delta-Eddington snow albedo tuning, non-dim.
-  real :: deltaEdd_R_pond ! delta-Eddington pond albedo tuning, non-dim.
+  real :: deltaEdd_R_ice  ! delta-Eddington ice albedo tuning [nondim]
+  real :: deltaEdd_R_snow ! delta-Eddington snow albedo tuning [nondim]
+  real :: deltaEdd_R_pond ! delta-Eddington pond albedo tuning [nondim]
 
-  real :: T_range_dflt, alb_ice_dflt
+  real :: T_range_dflt  ! The default temperature range below freezing over which the
+                        ! albedos are changed by partial melting [degC]
+  real :: alb_ice_dflt  ! The default albedo of dry bare sea ice [nondim]
 ! This include declares and sets the variable "version".
 #include "version_variable.h"
   character(len=40)  :: mdl = "SIS_optics" ! This module's name.
@@ -193,7 +195,7 @@ subroutine ice_optics_SIS2(m_pond, m_snow, m_ice, ts, tfw, NkIce, albedos, abs_s
   real :: snow_cover      ! The fraction of the area covered by snow, 0-1 [nondim].
   real :: fh              ! A weighting fraction of the ice albedo (as compared
                           ! with the albedo of water) when ice is thin, 0-1 [nondim].
-  real :: coalb, I_coalb  ! The coalbedo (0-1) and its reciprocal.
+  real :: coalb, I_coalb  ! The coalbedo (0-1) and its reciprocal [nondim]
   real :: SW_frac_top     ! The fraction of the SW at the top of the snow that
                           ! is still present at the top of each ice layer [nondim].
   real :: opt_decay_lay   ! The optical extinction in each ice layer [nondim].
@@ -211,61 +213,59 @@ subroutine ice_optics_SIS2(m_pond, m_snow, m_ice, ts, tfw, NkIce, albedos, abs_s
   real :: tcrit           ! Slab optics critical temperature for a constant albedo [C ~> degC]
   real :: thick_ice_alb   ! Slab optics albedo for thick ice [nondim]
 
-  integer (kind=int_kind) :: &
+  integer(kind=int_kind) :: &
     nx_block, ny_block, & ! block dimensions
     icells                ! number of ice-covered grid cells
 
-  integer (kind=int_kind), dimension (1) :: &
+  integer(kind=int_kind), dimension(1) :: &
     indxi   , & ! compressed indices for ice-covered cells
     indxj
 
   ! inputs
-  real (kind=dbl_kind), dimension (1,1) :: &
+  real(kind=dbl_kind), dimension(1,1) :: &
     aice   , & ! concentration of ice [nondim]
     vice   , & ! volume of ice [m]
     vsno   , & ! volume of snow [m]
     Tsfc   , & ! surface temperature [degC]
     coszen , & ! cosine of solar zenith angle [nondim]
-    tarea  , & ! cell area - not used
-    swvdr  , & ! sw down, visible, direct  [W m-2]
-    swvdf  , & ! sw down, visible, diffuse [W m-2]
-    swidr  , & ! sw down, near IR, direct  [W m-2]
-    swidf      ! sw down, near IR, diffuse [W m-2]
+    swvdr  , & ! Fraction of incoming shortwave radiation that is down, visible, direct [nondim]
+    swvdf  , & ! Fraction of incoming shortwave radiation that is  down, visible, diffuse [nondim]
+    swidr  , & ! Fraction of incoming shortwave radiation that is  down, near IR, direct  [nondim]
+    swidf      ! Fraction of incoming shortwave radiation that is  down, near IR, diffuse [nondim]
 
   ! outputs
-  real (kind=dbl_kind), dimension (1,1) :: &
+  real(kind=dbl_kind), dimension(1,1) :: &
     fs     , & ! horizontal coverage of snow [nondim]
     fp     , & ! pond fractional coverage (0 to 1) [nondim]
     hprad      ! pond depth [m] for radiation code - may be diagnosed
 
-  real (kind=dbl_kind), dimension (1,1,1) :: &
+  real(kind=dbl_kind), dimension(1,1,1) :: &
     rhosnw , & ! density in snow layer [kg m-3]
     rsnw       ! grain radius in snow layer [micro-meters]
 
-  real (kind=dbl_kind), dimension (1,1,18) :: &
-    trcr        ! aerosol tracers
-
-  real (kind=dbl_kind), dimension (1,1) :: &
+  real(kind=dbl_kind), dimension(1,1) :: &
     alvdr   , & ! visible, direct, albedo [nondim]
     alvdf   , & ! visible, diffuse, albedo [nondim]
     alidr   , & ! near-ir, direct, albedo [nondim]
     alidf   , & ! near-ir, diffuse, albedo [nondim]
-    fswsfc  , & ! SW absorbed at snow/bare ice/pondedi ice surface [W m-2]
-    fswint  , & ! SW interior absorption (below surface, above ocean) [W m-2]
-    fswthru     ! SW through snow/bare ice/ponded ice into ocean [W m-2]
+    fswsfc  , & ! Fraction of SW absorbed at snow/bare ice/ponded ice surface [nondim]
+    fswint  , & ! Fraction of SW interior absorption (below surface, above ocean) [nondim]
+    fswthru     ! Fraction of SW transmitted through snow/bare ice/ponded ice into ocean [nondim]
 
-  real (kind=dbl_kind), dimension (1,1,1) :: &
-    Sswabs      ! SW absorbed in snow layer [W m-2]
+  real(kind=dbl_kind), dimension(1,1,1) :: &
+    Sswabs      ! Fraction of SW absorbed in snow layer [nondim]
 
-  real (kind=dbl_kind), dimension (1,1,NkIce) :: &
-    Iswabs      ! SW absorbed in ice layer [W m-2]
+  real(kind=dbl_kind), dimension(1,1,NkIce) :: &
+    Iswabs      ! Fraction of SW absorbed in ice layer [nondim]
 
-  real (kind=dbl_kind), dimension (1,1) :: &
+  real(kind=dbl_kind), dimension(1,1) :: &
     albice  , & ! bare ice albedo, for history [nondim]
     albsno  , & ! snow albedo, for history [nondim]
     albpnd      ! pond albedo, for history [nondim]
 
-  real (kind=dbl_kind) :: hs_mask_pond, pond_decr
+  real(kind=dbl_kind) :: hs_mask_pond ! The depth of snow over which the pond becomes masked by snow [m]
+  real(kind=dbl_kind) :: pond_decr    ! The decrease due to masking by snow in the fractional pond
+                                      ! coverage for radiation calculations [nondim]
 
   nb = size(albedos)
 
@@ -308,11 +308,10 @@ subroutine ice_optics_SIS2(m_pond, m_snow, m_ice, ts, tfw, NkIce, albedos, abs_s
     nx_block = 1 ; ny_block = 1
     icells = 1 ; indxi(1) = 1 ; indxj(1) = 1
     aice(1,1) = 1.0
-    tarea(1,1) = 1.0 ! not used
 
     ! stuff that matters
     coszen(1,1) = cos(3.14*67.0/180.0) ! NP summer solstice
-    if (present(coszen_in)) coszen(1,1) = max(0.01,coszen_in)
+    if (present(coszen_in)) coszen(1,1) = max(0.01, coszen_in)
     Tsfc(1,1) = US%C_to_degC*ts
     vsno(1,1) = US%Z_to_m*hs
     vice(1,1) = US%Z_to_m*hi
@@ -327,7 +326,7 @@ subroutine ice_optics_SIS2(m_pond, m_snow, m_ice, ts, tfw, NkIce, albedos, abs_s
     if ( CS%do_pond ) then ! mw/new
 
       max_mp = (rho_water - rho_ice) * hi  ! max pond allowed by waterline
-      fp(1,1) = CS%max_pond_frac*sqrt(min(1.0,m_pond/max_mp))
+      fp(1,1) = CS%max_pond_frac * sqrt(min(1.0, m_pond / max_mp))
       ! set average pond depth (max. = 2*average)
       hprad(1,1) = US%RZ_to_kg_m2*m_pond / (fp(1,1)*1000.0) ! freshwater density = 1000 kg/m2
       fs(1,1) = fs(1,1)*(1.0-fp(1,1))   ! reduce fs to frac of pond-free ice
@@ -374,12 +373,12 @@ subroutine ice_optics_SIS2(m_pond, m_snow, m_ice, ts, tfw, NkIce, albedos, abs_s
     call get_SIS2_thermo_coefs(ITV, ice_salinity=sal_ice_top)
     temp_ice_freeze = T_freeze(sal_ice_top(1), ITV)
 
-    fh = min(atan(5.0*US%Z_to_m*hi)/atan(5.0*0.5),1.0) ! use this form from CSIM4 to
+    fh = min(atan(5.0*US%Z_to_m*hi) / atan(5.0*0.5), 1.0) ! use this form from CSIM4 to
     ! reduce albedo for thin ice
     if (ts+CS%T_RANGE_MELT > temp_ice_freeze) then        ! reduce albedo for melting as in
-       ! CSIM4 assuming 0.53/0.47 vis/ir
-       as = as-0.1235*min((ts+CS%T_RANGE_MELT- temp_ice_freeze)/CS%T_RANGE_MELT,1.0)
-       ai = ai-0.075 *min((ts+CS%T_RANGE_MELT- temp_ice_freeze)/CS%T_RANGE_MELT,1.0)
+      ! CSIM4 assuming 0.53/0.47 vis/ir
+      as = as - 0.1235 * min((ts + CS%T_RANGE_MELT - temp_ice_freeze)/CS%T_RANGE_MELT, 1.0)
+      ai = ai - 0.075 *  min((ts + CS%T_RANGE_MELT - temp_ice_freeze)/CS%T_RANGE_MELT, 1.0)
     endif
     ai = fh*ai+(1-fh)*0.06                 ! reduce albedo for thin ice
 

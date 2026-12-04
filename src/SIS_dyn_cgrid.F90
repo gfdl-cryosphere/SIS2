@@ -106,9 +106,9 @@ type, public :: SIS_C_dyn_CS ; private
                               !! timing of diagnostic output.
   integer, pointer :: ntrunc => NULL() !< The number of times the velocity has been truncated
                               !! since the last call to write_ice_statistics.
-  character(len = 200) :: u_trunc_file !< The complete path to the file in which a column's worth
+  character(len=200) :: u_trunc_file !< The complete path to the file in which a column's worth
                               !! of u-accelerations are written if velocity truncations occur.
-  character(len = 200) :: v_trunc_file !< The complete path to the file in which a column's worth
+  character(len=200) :: v_trunc_file !< The complete path to the file in which a column's worth
                               !! of v-accelerations are written if velocity truncations occur.
   integer :: u_file = -1      !< The unit number for an opened u-truncation file, or -1 if it has
                               !! not been opened.
@@ -128,7 +128,7 @@ type, public :: SIS_C_dyn_CS ; private
   logical :: itd_landfast     !< If true, use the probabilistic landfast ice parameterization.
   real :: basal_stress_min_thick !< min ice thickness for grounding [Z ~> m]
   real :: basal_stress_max_depth !< max water depth for grounding [Z ~> m]
-  real :: basal_stress_mu_s   !< bottom drag parameter [L Z-1 ~> nondim]
+  real :: basal_stress_mu_s   !< bottom drag coefficient in ITD landfast ice [Z L-1 ~> nondim]
   real :: bathy_roughness_min !< minimum bathymetric roughness [z ~> m]
   real :: bathy_roughness_max !< maximum bathymetric roughness [z ~> m]
   real :: puny                !< small number [nondim]
@@ -137,11 +137,11 @@ type, public :: SIS_C_dyn_CS ; private
   integer :: ncat_b           !< number of bathymetry categories
   integer :: ncat_i           !< number of ice thickness categories (log-normal)
 
-  real, pointer, dimension(:,:) :: Tb_u=>NULL() !< Basal stress component at u-points
+  real, pointer, dimension(:,:) :: Tb_u => NULL() !< Basal stress component at u-points
                                                 !! [R Z L T-2 -> kg m-1 s-2]
-  real, pointer, dimension(:,:) :: Tb_v=>NULL() !< Basal stress component at v-points
+  real, pointer, dimension(:,:) :: Tb_v => NULL() !< Basal stress component at v-points
                                                 !! [R Z L T-2 -> kg m-1 s-2]
-  real, pointer, dimension(:,:) :: sigma_b=>NULL() !< Bottom depth variance [Z ~> m].
+  real, pointer, dimension(:,:) :: sigma_b => NULL() !< Bottom depth variance [Z ~> m].
 
   logical :: FirstCall = .true. !< If true, this module has not been called before
   !>@{ Diagnostic IDs
@@ -191,7 +191,6 @@ subroutine SIS_C_dyn_init(Time, G, US, param_file, diag, CS, ntrunc)
   character(len=40) :: mdl = "SIS_C_dyn" ! This module's name.
   character(len=200) :: filename, h2_file, inputdir
   logical           :: debug
-  real, parameter   :: missing = -1e34
 
   if (.not.associated(CS)) then
     call SIS_error(FATAL, "SIS_C_dyn_init called with an unassociated control structure. \n"//&
@@ -394,13 +393,13 @@ subroutine SIS_C_dyn_init(Time, G, US, param_file, diag, CS, ntrunc)
 !  endif
   CS%u_file = -1 ; CS%v_file = -1 ; CS%cols_written = 0
 
-  CS%id_sigi  = register_diag_field('ice_model','SIGI' ,diag%axesT1, Time,     &
+  CS%id_sigi  = register_diag_field('ice_model', 'SIGI', diag%axesT1, Time,     &
             'first stress invariant', units='nondim')
-  CS%id_sigii = register_diag_field('ice_model','SIGII' ,diag%axesT1, Time,    &
+  CS%id_sigii = register_diag_field('ice_model', 'SIGII', diag%axesT1, Time,    &
             'second stress invariant', units='nondim')
-  CS%id_stren = register_diag_field('ice_model','STRENGTH' ,diag%axesT1, Time, &
+  CS%id_stren = register_diag_field('ice_model', 'STRENGTH', diag%axesT1, Time, &
             'ice strength', units='Pa m', conversion=US%RLZ_T2_to_Pa*US%L_to_m)
-  CS%id_stren0 = register_diag_field('ice_model','STREN_0' ,diag%axesT1, Time, &
+  CS%id_stren0 = register_diag_field('ice_model', 'STREN_0', diag%axesT1, Time, &
             'ice strength at start of rheology', &
             units='Pa m', conversion=US%RLZ_T2_to_Pa*US%L_to_m)
   CS%id_fix   = register_diag_field('ice_model', 'FI_X', diag%axesCu1, Time,   &
@@ -560,7 +559,7 @@ subroutine SIS_C_dyn_init(Time, G, US, param_file, diag, CS, ntrunc)
             cmor_long_name='Maximum Shear Stress in Sea Ice')
   CS%id_ci_hifreq  = register_diag_field('ice_model', 'CI_hf', diag%axesT1, Time, &
             'Summed concentration of ice at t-points', units='nondim')
-  CS%id_stren_hifreq = register_diag_field('ice_model','STRENGTH_hf' ,diag%axesT1, Time, &
+  CS%id_stren_hifreq = register_diag_field('ice_model', 'STRENGTH_hf', diag%axesT1, Time, &
             'ice strength', units='Pa m', conversion=US%RLZ_T2_to_Pa*US%L_to_m, &
             cmor_field_name='sicompstren', &
             cmor_standard_name='compressive_strength_of_sea_ice', &
@@ -593,7 +592,7 @@ subroutine find_ice_strength(mi, ci, ice_strength, G, US, CS, halo_sz) ! ??? may
   isc = G%isc-halo ; iec = G%iec+halo ; jsc = G%jsc-halo ; jec = G%jec+halo
 
   do j=jsc,jec ; do i=isc,iec
-    ice_strength(i,j) = CS%p0_rho*mi(i,j)*exp(-CS%c0*max(1.0-ci(i,j),0.0))
+    ice_strength(i,j) = CS%p0_rho*mi(i,j) * exp(-CS%c0 * max(1.0-ci(i,j), 0.0))
   enddo ; enddo
 
 end subroutine find_ice_strength
@@ -642,7 +641,7 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
     ci_proj, &  ! The projected ice concentration [nondim].
     zeta, &     ! The ice bulk viscosity [R Z L2 T-1 ~> Pa m s] (i.e., [N s m-1]).
     del_sh, &   ! The magnitude of the shear rates [T-1 ~> s-1].
-    diag_val, & ! A temporary diagnostic array.
+    diag_val, & ! A temporary diagnostic array, used with various units, often [nondim].
     del_sh_min_pr, &  ! When multiplied by pres_mice, this gives the minimum
                 ! value of del_sh that is used in the calculation of zeta [T-1 ~> s-1].
                 ! This is set based on considerations of numerical stability,
@@ -650,7 +649,7 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
     dx2T, dy2T, &   ! dx^2 or dy^2 at T points [L2 ~> m2].
     dx_dyT, dy_dxT, &  ! dx/dy or dy_dx at T points [nondim].
     siu, siv, sispeed, & ! diagnostics on T points [L T-1 ~> m s-1].
-    itheta, &  ! Angle given by atan(shear/divergence)
+    itheta, &  ! Angle given by atan(shear/divergence) [radians]
     ui_east, & ! Surface velocity due east component [L T-1 ~> m s-1]
     vi_north   ! Surface velocity due north component [L T-1 ~> m s-1]
 
@@ -661,11 +660,12 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
     fxic_t, & ! Zonal force due to tension internal stress [R Z L T-2 ~> Pa].
     fxic_s, & ! Zonal force due to shearing internal stress [R Z L T-2 ~> Pa].
     fxlf, &   ! Zonal landfast ice stress [R Z L T-2 ~> Pa]
-    ui_min_trunc, &  ! The range of v-velocities beyond which the velocities
-    ui_max_trunc, &  ! are truncated [L T-1 ~> m s-1], or 0 for land cells.
+    ui_min_trunc, ui_max_trunc, &  ! The range of u-velocities beyond which they are
+              ! truncated [L T-1 ~> m s-1], or 0 for land cells.
     Cor_u, & ! Zonal Coriolis acceleration [L T-2 ~> m s-2].
     PFu, &   ! Zonal hydrostatic pressure driven acceleration [L T-2 ~> m s-2].
-    diag_val_u, & ! A temporary diagnostic array.
+    diag_val_u, & ! A temporary diagnostic array used of mass-integrated accelerations
+             ! in [R Z L T-2 ~> Pa]
     u_tmp, & ! A temporary copy of the old values of ui [L T-1 ~> m s-1].
     u_IC, &  ! The initial zonal ice velocities [L T-1 ~> m s-1].
     mi_u, &  ! The total ice and snow mass interpolated to u points [R Z ~> kg m-2].
@@ -678,11 +678,12 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
     fyic_t, & ! Meridional force due to tension internal stress [R Z L T-2 ~> Pa].
     fyic_s, & ! Meridional force due to shearing internal stress [R Z L T-2 ~> Pa].
     fylf, &   ! Meridional landfast ice stress [R Z L T-2 ~> Pa]
-    vi_min_trunc, &  ! The range of v-velocities beyond which the velocities
-    vi_max_trunc, &  ! are truncated [L T-1 ~> m s-1], or 0 for land cells.
+    vi_min_trunc, vi_max_trunc, & ! The range of v-velocities beyond which they are
+              ! truncated [L T-1 ~> m s-1], or 0 for land cells.
     Cor_v, &  ! Meridional Coriolis acceleration [L T-2 ~> m s-2].
     PFv, &   ! Meridional hydrostatic pressure driven acceleration [L T-2 ~> m s-2].
-    diag_val_v, & ! A temporary diagnostic array.
+    diag_val_v, & ! A temporary diagnostic array used of mass-integrated accelerations
+             ! in [R Z L T-2 ~> Pa]
     v_IC, &  ! The initial meridional ice velocities [L T-1 ~> m s-1].
     mi_v, &  ! The total ice and snow mass interpolated to v points [R Z ~> kg m-2].
     f2dt_v, &! The squared effective Coriolis parameter at v-points times a
@@ -698,12 +699,14 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
     dx2B, dy2B, &   ! dx^2 or dy^2 at B points [L2 ~> m2].
     dx_dyB, dy_dxB  ! dx/dy or dy_dx at B points [nondim].
   real, dimension(SZIB_(G),SZJ_(G)) :: &
-    azon, bzon, & !  _zon & _mer are the values of the Coriolis force which
-    czon, dzon, & ! are applied to the neighboring values of vi & ui,
-    amer, bmer, & ! respectively to get the barotropic inertial rotation,
-    cmer, dmer    ! in units of [T-1 ~> s-1].  azon and amer couple the same pair of
-                  ! velocities, but with the influence going in opposite
-                  ! directions.
+    azon, bzon, czon, dzon, & !  _zon are the values of the Coriolis force which are applied to the
+                  ! neighboring values of vi to get the zonal barotropic inertial rotation in units
+                  ! of [T-1 ~> s-`]
+    amer, bmer, cmer, dmer ! _mer are the values of the Coriolis force which are applied to the
+                  ! neighboring values of ui to get the meridional barotropic inertial rotation,
+                  ! in units of [T-1 ~> s-1].
+                  ! Note that azon and amer couple the same pair of velocities, but with the
+                  ! influence going in opposite directions.
 
   real :: Cor       ! A Coriolis acceleration [L T-2 ~> m s-2].
   real :: fxic_now  ! Zonal ice internal stress convergence [R Z L T-2 ~> Pa].
@@ -749,23 +752,23 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
   real :: dt_cumulative ! The elapsed time within this call to EVP dynamics [T ~> s].
   integer :: EVP_steps ! The number of EVP sub-steps that will actually be taken.
   real :: I_sub_steps  ! The number inverse of the number of EVP time steps per
-                  ! slow time step.
-  real :: EC2     ! EC^2, where EC is the yield curve axis ratio.
-  real :: I_EC2   ! 1/EC^2, where EC is the yield curve axis ratio.
-  real :: I_EC    ! 1/EC, where EC is the yield curve axis ratio.
-  real :: I_2EC   ! 1/(2*EC), where EC is the yield curve axis ratio.
+                  ! slow time step [nondim]
+  real :: EC2     ! EC^2, where EC is the yield curve axis ratio [nondim].
+  real :: I_EC2   ! 1/EC^2, where EC is the yield curve axis ratio [nondim].
+  real :: I_EC    ! 1/EC, where EC is the yield curve axis ratio [nondim].
+  real :: I_2EC   ! 1/(2*EC), where EC is the yield curve axis ratio [nondim].
   real, parameter :: H_subroundoff = 1e-30 ! A negligible ice thickness [m].
   real :: m_neglect  ! A tiny mass per unit area [R Z ~> kg m-2].
   real :: m_neglect2 ! A tiny mass per unit area squared [R2 Z2 ~> kg2 m-4].
   real :: m_neglect4 ! A tiny mass per unit area to the 4th power [R4 Z4 ~> kg4 m-8].
   real :: sum_area   ! The sum of ocean areas around a vorticity point [L2 ~> m2].
-  real :: half_pi    ! pi/2.
+  real :: half_pi    ! pi/2 [radians]
 
   type(time_type) :: &
     time_it_start, &  ! The starting time of the iterative steps.
     time_step_end, &  ! The end time of an iterative step.
     time_end_in       ! The end time for diagnostics when this routine started.
-  real :: time_int_in ! The diagnostics' time interval when this routine started.
+  real :: time_int_in ! The diagnostics' time interval when this routine started [s].
   logical :: do_hifreq_output  ! If true, output occurs every iterative step.
   logical :: do_trunc_its  ! If true, overly large velocities in the iterations are truncated.
   integer :: halo_sh_Ds  ! The halo size that can be used in calculating sh_Ds.
@@ -875,7 +878,7 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
     ci_proj(i,j) = ci(i,j)
 
     ! Precompute pres_mice and the minimum value of del_sh for stability.
-    pres_mice(i,j) = CS%p0_rho*exp(-CS%c0*max(1.0-ci(i,j),0.0))
+    pres_mice(i,j) = CS%p0_rho * exp(-CS%c0*  max(1.0-ci(i,j), 0.0))
 
     dxharm = 2.0*G%dxT(i,j)*G%dyT(i,j) / (G%dxT(i,j) + G%dyT(i,j))
     !   Setting a minimum value of del_sh is sufficient to guarantee numerical
@@ -1061,20 +1064,20 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
                                    G%dxCv(i,J-1)*vi(i,J-1)))
     enddo ; enddo
 
-   if (CS%project_ci) then
+    if (CS%project_ci) then
 !$OMP parallel do default(none) shared(isc,iec,jsc,jec,ci_proj,ci,dt_cumulative, &
 !$OMP                                  sh_Dd,pres_mice,CS)
-     do j=jsc-1,jec+1 ; do i=isc-1,iec+1
-       ! Estimate future ice concentrations from the approximate expression
-       !   d ci / dt = - ci * sh_Dt
-       ! The choice to base this on the final velocity, the initial concentration
-       ! and the elapsed time is because it is that final velocity that will drive
-       ! ice convergence.
-       ci_proj(i,j) = ci(i,j) * exp(-dt_cumulative*sh_Dd(i,j))
-       ! Recompute pres_mice.
-       pres_mice(i,j) = CS%p0_rho*exp(-CS%c0*max(1.0-ci_proj(i,j),0.0))
-     enddo ; enddo
-   endif
+      do j=jsc-1,jec+1 ; do i=isc-1,iec+1
+        ! Estimate future ice concentrations from the approximate expression
+        !   d ci / dt = - ci * sh_Dt
+        ! The choice to base this on the final velocity, the initial concentration
+        ! and the elapsed time is because it is that final velocity that will drive
+        ! ice convergence.
+        ci_proj(i,j) = ci(i,j) * exp(-dt_cumulative*sh_Dd(i,j))
+        ! Recompute pres_mice.
+        pres_mice(i,j) = CS%p0_rho * exp(-CS%c0 * max(1.0-ci_proj(i,j), 0.0))
+      enddo ; enddo
+    endif
 
    ! calculate viscosities - how often should we do this ?
 !$OMP parallel do default(none) shared(isc,iec,jsc,jec,del_sh,zeta,sh_Dd,sh_Dt, &
@@ -1600,7 +1603,7 @@ subroutine SIS_C_dynamics(ci, mis, mice, ui, vi, uo, vo, fxat, fyat, &
           siv(i,j) = (vi(i,J-1) + vi(i,J))/2
           sispeed(i,j) = (siu(i,j)*siu(i,j)+siv(i,j)*siv(i,j))**0.5
         else
-          siu(i,j) = 0.0; siv(i,j) = 0.0; sispeed(i,j) = 0.0;
+          siu(i,j) = 0.0 ; siv(i,j) = 0.0 ; sispeed(i,j) = 0.0;
         endif
       enddo ; enddo
       if (CS%id_siu>0) call post_SIS_data(CS%id_siu, siu, CS%diag)
@@ -1790,7 +1793,7 @@ subroutine find_sigII(mi, ci, str_t, str_s, sigII, G, US, CS)
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec
 
   do j=jsc-1,jec+1 ; do i=isc-1,iec+1
-    strength(i,j) = mi(i,j) * CS%p0_rho*exp(-CS%c0*max(1.0-ci(i,j),0.0))
+    strength(i,j) = mi(i,j) * CS%p0_rho * exp(-CS%c0 * max(1.0-ci(i,j), 0.0))
   enddo ; enddo
 
   do J=jsc-1,jec ; do I=isc-1,iec
@@ -1921,40 +1924,40 @@ subroutine basal_stress_coeff_itd(G, IG, IST, sea_lev, CS)
   type(SIS_C_dyn_CS),                 pointer     :: CS    !< The control structure for this module
 
   real, dimension(CS%ncat_i) :: & ! log-normal for ice thickness
-           x_k, & ! center of thickness categories (m)
-           g_k, & ! probability density function (thickness, 1/m)
-           P_x    ! probability for each thickness category
+           x_k, & ! center of thickness categories [Z ~> m]
+           g_k, & ! probability density function for thickness [Z-1 ~> m-1]
+           P_x    ! probability for each thickness category [nondim]
 
   real, dimension(CS%ncat_b) :: & ! normal dist for bathymetry
-           y_n, & ! center of bathymetry categories (m)
-           b_n, & ! probability density function (bathymetry, 1/m)
-           P_y    ! probability for each bathymetry category
+           y_n, & ! center of bathymetry categories [Z ~> m]
+           b_n, & ! probability density function for bathymetry [Z-1 ~> m-1]
+           P_y    ! probability for each bathymetry category [nondim]
 
-  integer, dimension(CS%ncat_b) :: tmp
-  real, dimension(0:IG%CatIce) :: hin_max   ! category limits (m)
+  integer, dimension(CS%ncat_b) :: tmp    ! 1 for categories that would ground, 0 otherwise [nondim]
+  real, dimension(0:IG%CatIce) :: hin_max ! category limits [Z ~> m]
 
-  logical, dimension (CS%ncat_b) :: gt    ! result of comparison between x_k and y_n
+  logical, dimension(CS%ncat_b) :: gt    ! result of comparison between x_k and y_n
 
-  real, dimension(IG%CatIce) :: vcat   ! category limits (m)
-  real, dimension(IG%CatIce) :: acat   ! category limits (m)
+  real, dimension(IG%CatIce) :: vcat   ! Thickness of ice within each categrory [Z ~> m]
+  real, dimension(IG%CatIce) :: acat   ! Area of ice within each category [nondim]
 
   !  parameters for PDFs
-  real :: wid_i     ! (m)
-  real :: wid_b     ! (m)
-  real :: mu_i      ! [nondim]
-  real :: sigma_i   ! [nondim]
-  real :: mu_b      ! (m)
-  real :: m_i       ! (m)
-  real :: v_i       ! (m2)
+  real :: wid_i     ! Width of ice categories [Z ~> m]
+  real :: wid_b     ! Width of bathymetry categories [Z ~> m]
+  real :: mu_i      ! A term in the log-normal distribution of the ice thickness [nondim]
+  real :: sigma_i   ! A term in the log-normal distribution of the ice thickness [nondim]
+  real :: mu_b      ! Mean bathymetric depth [Z ~> m]
+  real :: m_i       ! The average thickness of the ice [Z ~> m]
+  real :: v_i       ! Squared variance in the thickness of the ice [Z2 ~> m2]
 
-  real, dimension(CS%ncat_i):: tb_tmp
-  real, dimension (SZI_(G),SZJ_(G)):: Tbt ! seabed stress factor at t point [R Z L T-2 -> kg m-1 s-2]
-  real :: atot       ! [nondim]
-  real :: x_kmax     ! thickest ice? [m]
-  real :: cut        ! thinnest ice thickness [m]
+  real, dimension(CS%ncat_i):: tb_tmp ! Contributions to the seabed stress factor [R Z L T-2 ~> kg m-1 s-2]
+  real, dimension(SZI_(G),SZJ_(G)):: Tbt ! seabed stress factor at t point [R Z L T-2 -> kg m-1 s-2]
+  real :: atot       ! The total fraction of the area coverd by ice [nondim]
+  real :: x_kmax     ! thickest ice? [Z ~> m]
+  real :: cut        ! thinnest ice thickness [Z ~> m]
   real :: rho_ice    ! ice density [R ~> kg m-3]
   real :: rho_water  ! water density [R ~> kg m-3]
-  real :: pi         ! [nondim]
+  real :: pi         ! 3.1415926... [nondim]
   integer :: i, ii, j, isc, iec, jsc, jec, k, n, ncat
   real :: ci_u       ! Concentration at u-points [nondim]
   real :: ci_v       ! Concentration at u-points [nondim]
@@ -1976,12 +1979,12 @@ subroutine basal_stress_coeff_itd(G, IG, IST, sea_lev, CS)
 ! Also note that the upper limit on the thickest category
 ! is only used for the linear remapping scheme
 ! and it is not a true upper limit on the thickness
-  hin_max(0)=0.0
+  hin_max(0) = 0.0
   do k=1,nCat
     hin_max(k) = IG%mH_cat_bound(k)/rho_ice
   end do
 
-  Tbt=0.0
+  Tbt = 0.0
 
   do j=jsc-1,jec+1
     do i=isc-1,iec+1
@@ -2002,7 +2005,7 @@ subroutine basal_stress_coeff_itd(G, IG, IST, sea_lev, CS)
         y_n(:) = (/( ( mu_b - 3.0*CS%sigma_b(i,j) ) + (real(ii) - 0.5) * (6.0*CS%sigma_b(i,j)/CS%ncat_b), &
                          ii=1, CS%ncat_b )/)
 
-        v_i=0.0
+        v_i = 0.0
         do n =1, ncat
           v_i = v_i + vcat(n)**2 / (max(acat(n), CS%puny))
         enddo
@@ -2039,13 +2042,13 @@ subroutine basal_stress_coeff_itd(G, IG, IST, sea_lev, CS)
           P_y(:) = b_n(:) * wid_b
 
           do n =1, CS%ncat_i
-            if (x_k(n) > x_kmax) P_x(n)=0.0
+            if (x_k(n) > x_kmax) P_x(n) = 0.0
           enddo
 
           ! calculate Tb factor at t-location
           do n=1, CS%ncat_i
             gt(:) = (y_n(:) <= rho_ice*x_k(n)/rho_water)
-            tmp(:) = merge(1,0,gt(:))
+            tmp(:) = merge(1, 0, gt(:))
             ii = sum(tmp)
             if (ii == 0) then
               tb_tmp(n) = 0.0
@@ -2065,13 +2068,13 @@ subroutine basal_stress_coeff_itd(G, IG, IST, sea_lev, CS)
   do j=jsc,jec
     do I=isc-1,iec
       ! convert quantities to u-location
-      CS%Tb_u(I,j)  = max(Tbt(i,j),Tbt(i+1,j))
+      CS%Tb_u(I,j)  = max(Tbt(i,j), Tbt(i+1,j))
     enddo
   enddo
   do J=jsc-1,jec
     do i=isc,iec
       ! convert quantities to v-location
-      CS%Tb_v(i,J)  = max(Tbt(i,j),Tbt(i,j+1))
+      CS%Tb_v(i,J)  = max(Tbt(i,j), Tbt(i,j+1))
     enddo
   enddo
 
@@ -2134,7 +2137,7 @@ subroutine SIS_C_dyn_read_alt_restarts(CS, G, US, Ice_restart, restart_dir)
 
   ! These are temporary variables that will be used only here for reading and
   ! then discarded.
-  real, allocatable, target, dimension(:,:) :: str_tmp
+  real, allocatable, target, dimension(:,:) :: str_tmp ! A temporay copy of the stresses [R Z L2 T-2 ~> Pa m].
   type(MOM_domain_type),   pointer :: domain_tmp => NULL()
   logical :: read_values
   integer :: i, j, id
@@ -2207,7 +2210,10 @@ subroutine write_u_trunc(I, j, ui, u_IC, uo, mis, fxoc, fxic, Cor_u, PFu, fxat, 
   type(unit_scale_type),             intent(in) :: US   !< A structure with unit conversion factors
   type(SIS_C_dyn_CS),                pointer    :: CS   !< The control structure for this module
 
-  real :: dt_mi, dt_usc, u_scale, CFL
+  real :: dt_mi   ! The timestep divided by the ice mass per unit area [T R-1 Z-1 ~> s m2 kg-1]
+  real :: dt_usc  ! The timestpe times the scaling factor for velocities [T2 m L-1 s-1 ~> s]
+  real :: u_scale ! The scaling factor for velocites [T m L-1 s-1 ~> 1]
+  real :: CFL     ! The local upwinded CFL number [nondim]
   real :: m_neglect  ! A tiny mass per unit area [R Z ~> kg m-2].
   real, parameter :: H_subroundoff = 1e-30 ! A negligible ice thickness [m]
   integer :: file
@@ -2241,21 +2247,21 @@ subroutine write_u_trunc(I, j, ui, u_IC, uo, mis, fxoc, fxic, Cor_u, PFu, fxat, 
 
     call get_date(CS%Time, yr, mo, day, hr, minute, sec)
     call get_time((CS%Time - set_date(yr, 1, 1, 0, 0, 0)), sec, yearday)
-    write (file,'(/,"--------------------------")')
-    write (file,'("Time ",i5,i4,F6.2," U-trunc at ",I4,": ",2(I3), &
+    write(file,'(/,"--------------------------")')
+    write(file,'("Time ",i5,i4,F6.2," U-trunc at ",I4,": ",2(I3), &
         & " (",F7.2," E "F7.2," N) u = ",ES10.3," (CFL ",ES9.2,") was ",ES10.3," dt = ",1PG10.4)') &
         yr, yearday, (REAL(sec)/3600.0), pe_here(), I, j, &
         G%geoLonCu(I,j), G%geoLatCu(I,j), u_scale*ui(I,j), CFL, u_scale*u_IC(I,j), US%T_to_s*dt_slow
 
     dt_mi = dt_usc / (0.5*(mis(i,j) + mis(i+1,j)) + m_neglect)
 
-    write (file, '("ui, uo, dui = ", 3ES11.3, " ;  mice+snow = ",2ES11.3)') &
+    write(file, '("ui, uo, dui = ", 3ES11.3, " ;  mice+snow = ",2ES11.3)') &
            u_scale*ui(I,j), u_scale*uo(I,j), u_scale*(ui(I,j) - u_IC(I,j)), &
            US%RZ_to_kg_m2*mis(i,j), US%RZ_to_kg_m2*mis(i+1,j)
 
-    write (file, '("U change due to fxat, fxoc, fxic, Cor_u, PFu = ", 5ES11.3, " sum = ",ES11.3)') &
-      fxat(I,j)*dt_mi, -fxoc(I,j)*dt_mi, fxic(I,j)*dt_mi, Cor_u(I,j)*dt_usc, PFu(I,j)*dt_usc, &
-      (fxat(I,j) - fxoc(I,j) + fxic(I,j))*dt_mi + (Cor_u(I,j) + PFu(I,j))*dt_usc
+    write(file, '("U change due to fxat, fxoc, fxic, Cor_u, PFu = ", 5ES11.3, " sum = ",ES11.3)') &
+        fxat(I,j)*dt_mi, -fxoc(I,j)*dt_mi, fxic(I,j)*dt_mi, Cor_u(I,j)*dt_usc, PFu(I,j)*dt_usc, &
+        (fxat(I,j) - fxoc(I,j) + fxic(I,j))*dt_mi + (Cor_u(I,j) + PFu(I,j))*dt_usc
 
     call flush(file)
   endif
@@ -2283,7 +2289,10 @@ subroutine write_v_trunc(i, J, vi, v_IC, vo, mis, fyoc, fyic, Cor_v, PFv, fyat, 
   type(unit_scale_type),             intent(in) :: US   !< A structure with unit conversion factors
   type(SIS_C_dyn_CS),                pointer    :: CS   !< The control structure for this module
 
-  real :: dt_mi, dt_usc, u_scale, CFL
+  real :: dt_mi   ! The timestep divided by the ice mass per unit area [T R-1 Z-1 ~> s m2 kg-1]
+  real :: dt_usc  ! The timestpe times the scaling factor for velocities [T2 m L-1 s-1 ~> s]
+  real :: u_scale ! The scaling factor for velocites [T m L-1 s-1 ~> 1]
+  real :: CFL     ! The local upwinded CFL number [nondim]
   real :: m_neglect  ! A tiny mass per unit area [R Z ~> kg m-2].
   real, parameter :: H_subroundoff = 1e-30 ! A negligible ice thickness [m].
   integer :: file
@@ -2317,21 +2326,21 @@ subroutine write_v_trunc(i, J, vi, v_IC, vo, mis, fyoc, fyic, Cor_v, PFv, fyat, 
 
     call get_date(CS%Time, yr, mo, day, hr, minute, sec)
     call get_time((CS%Time - set_date(yr, 1, 1, 0, 0, 0)), sec, yearday)
-    write (file,'(/,"--------------------------")')
-    write (file,'("Time ",i5,i4,F6.2," V-trunc at ",I4,": ",2(I3), &
+    write(file,'(/,"--------------------------")')
+    write(file,'("Time ",i5,i4,F6.2," V-trunc at ",I4,": ",2(I3), &
         & " (",F7.2," E ",F7.2," N) v = ",ES10.3," (CFL ",ES9.2,") was ",ES10.3," dt = ",1PG10.4)') &
         yr, yearday, (REAL(sec)/3600.0), pe_here(), i, J, &
         G%geoLonCv(i,J), G%geoLatCv(i,J), u_scale*vi(i,J), CFL, u_scale*v_IC(i,J), US%T_to_s*dt_slow
 
     dt_mi = dt_usc / (0.5*(mis(i,j) + mis(i,j+1)) + m_neglect)
 
-    write (file, '("vi, vo, dvi = ", 3ES11.3, " ;  mice+snow = ",2ES11.3)') &
+    write(file, '("vi, vo, dvi = ", 3ES11.3, " ;  mice+snow = ",2ES11.3)') &
            u_scale*vi(i,J), u_scale*vo(i,J), u_scale*(vi(i,J) - v_IC(i,J)), &
            US%RZ_to_kg_m2*mis(i,j), US%RZ_to_kg_m2*mis(i,j+1)
 
-    write (file, '("V change due to fyat, fyoc, fyic, Cor_v, PFv = ", 5ES11.3, " sum = ",ES11.3)') &
-      fyat(i,J)*dt_mi, -fyoc(i,J)*dt_mi, fyic(i,J)*dt_mi, Cor_v(i,J)*dt_usc, PFv(i,J)*dt_usc, &
-      (fyat(i,J) - fyoc(i,J) + fyic(i,J))*dt_mi + (Cor_v(i,J) + PFv(i,J))*dt_usc
+    write(file, '("V change due to fyat, fyoc, fyic, Cor_v, PFv = ", 5ES11.3, " sum = ",ES11.3)') &
+        fyat(i,J)*dt_mi, -fyoc(i,J)*dt_mi, fyic(i,J)*dt_mi, Cor_v(i,J)*dt_usc, PFv(i,J)*dt_usc, &
+        (fyat(i,J) - fyoc(i,J) + fyic(i,J))*dt_mi + (Cor_v(i,J) + PFv(i,J))*dt_usc
 
     call flush(file)
   endif

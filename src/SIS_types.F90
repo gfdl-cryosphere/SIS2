@@ -52,7 +52,7 @@ public :: copy_TSF_to_TSF, redistribute_TSF_to_TSF, TSF_chksum
 public :: copy_Rad_to_Rad, redistribute_Rad_to_Rad, alloc_ice_Rad
 public :: translate_OSS_to_sOSS
 
-integer, parameter :: NBANDS=4 !< the number of 4-D arrays for shortwave radiation and
+integer, parameter :: NBANDS = 4 !< the number of 4-D arrays for shortwave radiation and
 !! albedos within SIS2.
 
 !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~!
@@ -81,7 +81,7 @@ type ice_state_type
     mH_pond_ice, &  !< The mass per unit area of the pond ice in each category [R Z ~> kg m-2].
     mH_snow, &  !< The mass per unit area of the snow in each category [R Z ~> kg m-2].
     mH_ice, &   !< The mass per unit area of the ice in each category [R Z ~> kg m-2].
-    t_surf      !< The surface temperature [Kelvin].
+    t_surf      !< The surface absolute temperature in rescaled units [C ~> Kelvin].
 
   real, allocatable, dimension(:,:) :: &
     snow_to_ocn, & !< The mass per unit ocean area of snow that will be dumped into the
@@ -136,7 +136,7 @@ type ocean_sfc_state_type
                 !! Sea-ice only contributes by applying pressure to the ocean that is then
                 !! (partially) converted back to its equivalent by the ocean.
 
-  type (coupler_2d_bc_type) :: &
+  type(coupler_2d_bc_type) :: &
     tr_fields   !< A structure of fields related to properties for additional tracers.
 
 !   type(coupler_3d_bc_type)   :: ocean_fields       ! array of fields used for additional tracers
@@ -149,7 +149,7 @@ type ocean_sfc_state_type
   logical :: Cgrid_dyn !< If true use a C-grid discretization of the sea-ice dynamics.
 
   !>@{ diagnostic IDs for ocean surface properties
-  integer :: id_sst=-1, id_sss=-1, id_ssh=-1, id_uo=-1, id_vo=-1, id_frazil=-1, id_frazilmass=-1
+  integer :: id_sst = -1, id_sss = -1, id_ssh = -1, id_uo = -1, id_vo = -1, id_frazil = -1, id_frazilmass = -1
   !!@}
 end type ocean_sfc_state_type
 
@@ -169,7 +169,7 @@ type simple_OSS_type
   real, allocatable, dimension(:,:) :: bheat !< The upward diffusive heat flux
                 !! from the ocean to the ice at the base of the ice [Q R Z T-1 ~> W m-2].
 
-  type (coupler_2d_bc_type) :: &
+  type(coupler_2d_bc_type) :: &
     tr_fields   !< A structure of fields related to properties for additional tracers.
 end type simple_OSS_type
 
@@ -240,7 +240,7 @@ type fast_ice_avg_type
 
   integer :: copy_calls = 0 !< The number of times this structure has been
                     !! copied from the fast ice to the slow ice.
-  type (coupler_3d_bc_type) :: &
+  type(coupler_3d_bc_type) :: &
     tr_flux         !< A structure of additional tracer fluxes at the top of the sea-ice
 
   ! These are the arrays that are averaged over the fast thermodynamics and
@@ -263,17 +263,17 @@ type fast_ice_avg_type
                     !! model as the heat flux is used up.
 !SLOW ONLY
   !!@{ Diagnostic IDs
-  integer :: id_sh=-1, id_lh=-1, id_sw=-1, id_slp=-1
-  integer :: id_lw=-1, id_snofl=-1, id_rain=-1,  id_evap=-1, id_evap_i=-1, id_evap_s=-1
-  integer :: id_sw_vis_dir=-1, id_sw_vis_dif=-1, id_sw_nir_dir=-1, id_sw_nir_dif=-1
-  integer :: id_sw_vis=-1, id_sw_dir=-1, id_sw_dif=-1, id_sw_dn=-1, id_albedo=-1
-  integer :: id_runoff=-1, id_calving=-1, id_runoff_hflx=-1, id_calving_hflx=-1
-  integer :: id_tmelt=-1, id_bmelt=-1, id_bheat=-1
-  integer :: id_tsfc=-1, id_sitemptop=-1, id_sitemptop_CMOR=-1
+  integer :: id_sh = -1, id_lh = -1, id_sw = -1, id_slp = -1
+  integer :: id_lw = -1, id_snofl = -1, id_rain = -1,  id_evap = -1, id_evap_i = -1, id_evap_s = -1
+  integer :: id_sw_vis_dir = -1, id_sw_vis_dif = -1, id_sw_nir_dir = -1, id_sw_nir_dif = -1
+  integer :: id_sw_vis = -1, id_sw_dir = -1, id_sw_dif = -1, id_sw_dn = -1, id_albedo = -1
+  integer :: id_runoff = -1, id_calving = -1, id_runoff_hflx = -1, id_calving_hflx = -1
+  integer :: id_tmelt = -1, id_bmelt = -1, id_bheat = -1
+  integer :: id_tsfc = -1, id_sitemptop = -1, id_sitemptop_CMOR = -1
 
-  integer :: id_evap_cat=-1, id_lw_cat=-1, id_sh_cat=-1, id_tsfc_cat=-1
-  integer :: id_evap0=-1, id_lw0=-1, id_sh0=-1
-  integer :: id_devdt=-1, id_dlwdt=-1, id_dshdt=-1
+  integer :: id_evap_cat = -1, id_lw_cat = -1, id_sh_cat = -1, id_tsfc_cat = -1
+  integer :: id_evap0 = -1, id_lw0 = -1, id_sh0 = -1
+  integer :: id_devdt = -1, id_dlwdt = -1, id_dshdt = -1
   !!@}
 end type fast_ice_avg_type
 
@@ -300,7 +300,7 @@ type total_sfc_flux_type
                 !! from this module helping to distinguish them.
   integer :: copy_calls = 0  !< The number of times this structure has been
                 !! copied from the fast ice to the slow ice.
-  type (coupler_2d_bc_type) :: &
+  type(coupler_2d_bc_type) :: &
     tr_flux     !< A structure of additional tracer fluxes at the top of the sea-ice
 end type total_sfc_flux_type
 
@@ -346,10 +346,10 @@ type ice_rad_type
 
   !!@{ Diagnostic IDs
   integer, allocatable, dimension(:)   :: id_sw_abs_ice
-  integer :: id_sw_abs_sfc=-1, id_sw_abs_snow=-1, id_sw_pen=-1, id_sw_abs_ocn=-1
-  integer :: id_alb=-1, id_coszen=-1, id_swdn=-1, id_lwdn=-1
-  integer :: id_alb_vis_dir=-1, id_alb_vis_dif=-1, id_alb_nir_dir=-1, id_alb_nir_dif=-1
-  integer :: id_tskin=-1, id_cn=-1, id_mi=-1
+  integer :: id_sw_abs_sfc = -1, id_sw_abs_snow = -1, id_sw_pen = -1, id_sw_abs_ocn = -1
+  integer :: id_alb = -1, id_coszen = -1, id_swdn = -1, id_lwdn = -1
+  integer :: id_alb_vis_dir = -1, id_alb_vis_dif = -1, id_alb_nir_dir = -1, id_alb_nir_dif = -1
+  integer :: id_tskin = -1, id_cn = -1, id_mi = -1
   !!@}
 
 end type ice_rad_type
@@ -421,14 +421,14 @@ type ice_ocean_flux_type
                         !! non-ice processors can be used to determine its value.
   logical :: slp2ocean  !< If true, apply sea level pressure to ocean surface.
 
-  type (coupler_2d_bc_type) :: &
+  type(coupler_2d_bc_type) :: &
     tr_flux_ocn_top !< A structure of additional tracer fluxes at the top of the ocean
 
   !>@{ diagnostic IDs for ice-to-ocean fluxes.
-  integer :: id_saltf=-1
+  integer :: id_saltf = -1
   ! The following are diagnostic IDs for iceberg-related fields.  These are only
   ! used if the iceberg code is activated.
-  integer ::  id_ustar_berg=-1, id_area_berg=-1, id_mass_berg=-1
+  integer ::  id_ustar_berg = -1, id_area_berg = -1, id_mass_berg = -1
   !!@}
 end type ice_ocean_flux_type
 
@@ -703,7 +703,8 @@ subroutine rescale_ice_state_restart_fields(IST, G, US, IG, Rho_ice, Rho_snow)
   real,                    intent(in)    :: Rho_snow !< The nominal density of snow [R ~> kg m-3]
 
   ! Local variables
-  real :: H_rescale_ice, H_rescale_snow
+  real :: H_rescale_ice  ! Rescaling factor for ice in a restart file [kg m-3] or [kg m-2 R-1 Z-1 ~> 1]
+  real :: H_rescale_snow ! Rescaling factor for snow in a restart file [kg m-3] or [kg m-2 R-1 Z-1 ~> 1]
   integer :: i, j, k, m
 
   ! Redo the dimensional rescaling of the ice state type variables as necessary.
@@ -1119,8 +1120,8 @@ subroutine redistribute_IST_to_IST(IST_in, IST_out, domain_in, domain_out)
   type(domain2d),       intent(in) :: domain_in  !< The source data domain.
   type(domain2d),       intent(in) :: domain_out !< The target data domain.
 
-  real, pointer, dimension(:,:,:) :: null_ptr3D => NULL()
-  real, pointer, dimension(:,:,:,:) :: null_ptr4D => NULL()
+  real, pointer, dimension(:,:,:) :: null_ptr3D => NULL()   ! A null pointer reoresenting an invalid 3-d array [various]
+  real, pointer, dimension(:,:,:,:) :: null_ptr4D => NULL() ! A null pointer reoresenting an invalid 4-d array [various]
 
   ! The velocity components, rdg_mice, rdg_height, TrReg, and ITV are deliberately not being copied.
   if (associated(IST_out) .and. associated(IST_in)) then
@@ -1310,7 +1311,7 @@ subroutine redistribute_sOSS_to_sOSS(OSS_in, OSS_out, domain_in, domain_out, HI_
   type(domain2d),                 intent(in) :: domain_out !< The target data domain.
   type(hor_index_type), optional, intent(in) :: HI_out     !< The hor_index_type on the target domain; HI_out
                                                            !! may be omitted if this is not a target PE.
-  real, pointer, dimension(:,:) :: null_ptr => NULL()
+  real, pointer, dimension(:,:) :: null_ptr => NULL() ! A null pointer reoresenting an invalid 2-d array [various]
   type(coupler_2d_bc_type)  :: null_bc
 
   if (.not. (associated(OSS_out) .or. associated(OSS_in))) &
@@ -1493,9 +1494,9 @@ subroutine redistribute_FIA_to_FIA(FIA_in, FIA_out, domain_in, domain_out, G_out
   type(SIS_hor_grid_type), optional, intent(in) :: G_out !< The horizontal grid on the target domain.
   type(ice_grid_type),     optional, intent(in) :: IG    !< The ice grid on the target domain.
 
-  real, pointer, dimension(:,:) :: null_ptr2D => NULL()
-  real, pointer, dimension(:,:,:) :: null_ptr3D => NULL()
-  real, pointer, dimension(:,:,:,:) :: null_ptr4D => NULL()
+  real, pointer, dimension(:,:) :: null_ptr2D => NULL()     ! A null pointer reoresenting an invalid 2-d array [various]
+  real, pointer, dimension(:,:,:) :: null_ptr3D => NULL()   ! A null pointer reoresenting an invalid 3-d array [various]
+  real, pointer, dimension(:,:,:,:) :: null_ptr4D => NULL() ! A null pointer reoresenting an invalid 4-d array [various]
   type(coupler_3d_bc_type)  :: null_bc
   integer :: copy_calls  ! The number of times these FIA_types have been copied.
   integer :: i, j, b, isd, ied, jsd, jed, ncat
@@ -1507,7 +1508,7 @@ subroutine redistribute_FIA_to_FIA(FIA_in, FIA_out, domain_in, domain_out, G_out
   endif
   if (associated(FIA_in)) then
     FIA_in%copy_calls = FIA_in%copy_calls + 1
-    copy_calls = max(copy_calls,FIA_in%copy_calls)
+    copy_calls = max(copy_calls, FIA_in%copy_calls)
   endif
 
   !   FIA%flux_u_top and flux_v_top are deliberately not being copied, as they
@@ -1822,7 +1823,7 @@ subroutine redistribute_TSF_to_TSF(TSF_in, TSF_out, domain_in, domain_out, HI_ou
   type(hor_index_type), optional, intent(in) :: HI_out !< The hor_index_type on the target domain; HI_out
                                                        !! may be omitted if this is not a target PE.
 
-  real, pointer, dimension(:,:) :: null_ptr2D => NULL()
+  real, pointer, dimension(:,:) :: null_ptr2D => NULL() ! A null pointer reoresenting an invalid 2-d array [various]
   type(coupler_2d_bc_type)  :: null_bc
   integer :: copy_calls  ! The number of times these TSF_types have been copied.
   integer :: b, m, num_tr
@@ -1837,7 +1838,7 @@ subroutine redistribute_TSF_to_TSF(TSF_in, TSF_out, domain_in, domain_out, HI_ou
   endif
   if (associated(TSF_in)) then
     TSF_in%copy_calls = TSF_in%copy_calls + 1
-    copy_calls = max(copy_calls,TSF_in%copy_calls)
+    copy_calls = max(copy_calls, TSF_in%copy_calls)
   endif
 
   if (associated(TSF_out) .and. associated(TSF_in)) then
@@ -1958,8 +1959,8 @@ subroutine redistribute_Rad_to_Rad(Rad_in, Rad_out, domain_in, domain_out)
   type(domain2d),     intent(in) :: domain_in  !< The source data domain.
   type(domain2d),     intent(in) :: domain_out !< The target data domain.
 
-  real, pointer, dimension(:,:,:) :: null_ptr3D => NULL()
-  real, pointer, dimension(:,:) :: null_ptr2D => NULL()
+  real, pointer, dimension(:,:,:) :: null_ptr3D => NULL() ! A null pointer reoresenting an invalid 3-d array [various]
+  real, pointer, dimension(:,:) :: null_ptr2D => NULL()   ! A null pointer reoresenting an invalid 2-d array [various]
   integer :: m
 
   if (associated(Rad_out) .and. associated(Rad_in)) then
@@ -2094,7 +2095,7 @@ subroutine register_fast_to_slow_restarts(FIA, Rad, TSF, mpp_domain, US, Ice_res
   if (coupler_type_initialized(TSF%tr_flux) .and. &
       coupler_type_initialized(FIA%tr_flux)) then
     call register_restart_field(Ice_restart, TSF%tr_flux, "TSF_")
-    call register_restart_field(Ice_restart, FIA%tr_flux, "FIA_")
+    call register_restart_field(Ice_restart, FIA%tr_flux, "FIA_", dim_3="cat0")
   endif
 
 end subroutine register_fast_to_slow_restarts
@@ -2392,7 +2393,7 @@ subroutine OSS_chksum(mesg, OSS, G, US, haloshift)
   ! Note that for the chksum calls to be useful for reproducing across PE
   ! counts, there must be no redundant points, so all variables use is..ie
   ! and js...je as their extent.
-  hs=0 ; if (present(haloshift)) hs=haloshift
+  hs = 0 ; if (present(haloshift)) hs = haloshift
 
   call hchksum(OSS%s_surf, trim(mesg)//" OSS%s_surf", G%HI, haloshift=hs, unscale=US%S_to_ppt)
   call hchksum(OSS%SST_C, trim(mesg)//" OSS%SST_C", G%HI, haloshift=hs, unscale=US%C_to_degC)
@@ -2428,7 +2429,7 @@ subroutine TSF_chksum(mesg, TSF, G, US, haloshift)
   ! Note that for the chksum calls to be useful for reproducing across PE
   ! counts, there must be no redundant points, so all variables use is..ie
   ! and js...je as their extent.
-  hs=0 ; if (present(haloshift)) hs=haloshift
+  hs = 0 ; if (present(haloshift)) hs = haloshift
 
   call hchksum(TSF%flux_sh, trim(mesg)//" TSF%flux_sh", G%HI, haloshift=hs, unscale=US%QRZ_T_to_W_m2)
   ! call hchksum(TSF%flux_sw, trim(mesg)//" TSF%flux_sw", G%HI, haloshift=hs, unscale=US%QRZ_T_to_W_m2)
@@ -2459,7 +2460,7 @@ subroutine IST_chksum(mesg, IST, G, US, IG, haloshift)
   ! Note that for the chksum calls to be useful for reproducing across PE
   ! counts, there must be no redundant points, so all variables use is..ie
   ! and js...je as their extent.
-  hs=0; if (present(haloshift)) hs=haloshift
+  hs = 0 ; if (present(haloshift)) hs = haloshift
 
   call hchksum(IST%part_size(:,:,0), trim(mesg)//" IST%part_size(0)", G%HI, haloshift=hs)
   call hchksum(IST%part_size(:,:,1:), trim(mesg)//" IST%part_size", G%HI, haloshift=hs)
@@ -2503,7 +2504,7 @@ subroutine IST_bounds_check(IST, G, US, IG, msg, OSS, Rad)
 
   character(len=512) :: mesg1, mesg2
   character(len=24) :: err
-  real, dimension(G%isd:G%ied,G%jsd:G%jed) :: sum_part_sz
+  real, dimension(G%isd:G%ied,G%jsd:G%jed) :: sum_part_sz ! The total fractional ice coverage [nondim]
   real, dimension(IG%NkIce) :: S_col  ! A column of salinities [S ~> ppt]
   real    :: tsurf_min, tsurf_max ! Minimum and maximum permitted surface temperatures [C ~> degC]
   real    :: tice_min, tice_max   ! Minimum and maximum permitted ice temperatures [C ~> degC]
@@ -2579,7 +2580,7 @@ subroutine IST_bounds_check(IST, G, US, IG, msg, OSS, Rad)
   endif ; enddo ; enddo ; enddo ; enddo
 
   if (n_bad > 0) then
-    i = i_bad ; j=j_bad ; k = k_bad
+    i = i_bad ; j = j_bad ; k = k_bad
     write(mesg1,'(" at ", 2(F6.1)," or i,j,k = ",3i4,"; nbad = ",i6," on pe ",i4)') &
            G%geolonT(i,j), G%geolatT(i,j), i_bad, j_bad, k_bad, n_bad, pe_here()
     if (k_bad > 0) then

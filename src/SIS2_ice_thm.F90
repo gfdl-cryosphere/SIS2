@@ -50,7 +50,7 @@ type, public :: ice_thermo_type ; private
   logical :: sublimation_bug = .false.  !< If true use an older calculation that omits the
                             !! latent heat of fusion from the latent heat of sublimation.
                             !! This variable should be obsoleted.
-  type(EOS_type), pointer :: EOS=>NULL() !< A pointer to the shared MOM6/SIS2
+  type(EOS_type), pointer :: EOS => NULL() !< A pointer to the shared MOM6/SIS2
                             !! equation-of-state type. This is here to encourage the use of
                             !! common and consistent thermodynamics between the ice and ocean.
 end type ice_thermo_type
@@ -203,7 +203,7 @@ subroutine ice_temp_SIS2(m_pond, m_snow, m_ice, enthalpy, sice, SF_0, dSF_dT, so
   real :: mL_snow  ! The mass-per-unit-area of each snow layer [R Z ~> kg m-2]
   real :: e_extra  ! [Q R Z ~> J m-2]
   real, dimension(0:NkIce) :: m_lay     ! Masses of all layers [R Z ~> kg m-2].
-  real :: enth_fp  ! The enthalpy at the freezing point (solid for fresh ice).
+  real :: enth_fp  ! The enthalpy at the freezing point (solid for fresh ice) [Q ~> J kg-1].
   real :: kk        ! The conductive thermal coupling coefficient between adjacent
                     ! ice sublayers [Q R Z T-1 C-1 ~> W m-2 degC-1].
   real :: k10       ! The conductive thermal coupling coefficient between the
@@ -561,7 +561,7 @@ function laytemp_SIS2(m_ice, T_fr, Qf, bf, tp, enth, salin, dtt, ITV, US) result
   real :: Err_Tmin, Err_Tmax ! The errors at T_min and T_max [Q R Z ~> J m-2].
   real :: T_prev  ! The previous value of T_g [C ~> degC].
   real :: dErr_dT ! The partial derivative of Err with T_g [Q R Z C-1 ~> J m-2 degC-1].
-  real :: Enth_tol = 1.0e-15 ! The fractional Enthalpy difference tolerance for convergence.
+  real :: Enth_tol = 1.0e-15 ! The fractional Enthalpy difference tolerance for convergence [Q ~> J kg-1]
   real :: TfmxdCp_BI ! The vertically integrated freezing temperature times the difference
                    ! between the freezing capacities of brine and ice.  [Q R Z ~> J m-2]
 
@@ -686,9 +686,9 @@ function laytemp_SIS2(m_ice, T_fr, Qf, bf, tp, enth, salin, dtt, ITV, US) result
         enddo
         new_temp = T_g ! Use the best guess.
 
-!        write (*,'("T_itt = ",8F14.8)') US%C_to_degC*T_itt(1:8)
-!        write (*,'("Err_itt = ",8(1PE14.6))') Err_itt(1:8)
-!        write (*,'("dTemp = ",8(1Pe12.4))') US%C_to_degC*dTemp(1:8)
+!        write(*,'("T_itt = ",8F14.8)') US%C_to_degC*T_itt(1:8)
+!        write(*,'("Err_itt = ",8(1PE14.6))') Err_itt(1:8)
+!        write(*,'("dTemp = ",8(1Pe12.4))') US%C_to_degC*dTemp(1:8)
       endif
 
     endif
@@ -963,8 +963,8 @@ subroutine ice_check(ms, mi, enthalpy, s_ice, NkIce, msg_part, ITV, &
   type(unit_scale_type), optional, intent(in) :: US  !< A structure with unit conversion factors
 
   ! Local variables
-  real :: RZ_scale  ! A column mass conversion factor
-  real :: QRZ_scale  ! A column mass conversion factor
+  real :: RZ_scale  ! A column mass conversion factor [kg R-1 Z-1 m-2 ~> 1]
+  real :: QRZ_scale  ! A column mass conversion factor [J Q-1 R-1 Z-1 m-2 ~> 1]
   character(len=300) :: mesg
   character(len=80) :: msg2
   integer :: k, bad
@@ -986,18 +986,18 @@ subroutine ice_check(ms, mi, enthalpy, s_ice, NkIce, msg_part, ITV, &
 
   if (bad>0) then
     mesg = "BAD ICE "//trim(msg_part)
-    write (msg2,'(" ms,mi=",2(ES11.3))') ms*RZ_scale*1e-3,mi*RZ_scale*1e-3 ; mesg = trim(mesg)//trim(msg2)
+    write(msg2,'(" ms,mi=",2(ES11.3))') ms*RZ_scale*1e-3,mi*RZ_scale*1e-3 ; mesg = trim(mesg)//trim(msg2)
     if (present(t_sfc)) then
-      write (msg2,'(" t_sfc,tsn,tice=",ES11.3)') US%C_to_degC*t_sfc ; mesg = trim(mesg)//trim(msg2)
+      write(msg2,'(" t_sfc,tsn,tice=",ES11.3)') US%C_to_degC*t_sfc ; mesg = trim(mesg)//trim(msg2)
     else
       mesg = trim(mesg)//"tsn,tice="
     endif
-    do k=0,NkIce ; write (msg2,'(ES11.3)') US%C_to_degC*t_col(k) ; mesg = trim(mesg)//trim(msg2) ; enddo
+    do k=0,NkIce ; write(msg2,'(ES11.3)') US%C_to_degC*t_col(k) ; mesg = trim(mesg)//trim(msg2) ; enddo
     if (present(bmelt)) then
-      write (msg2,'(" bmelt=",ES11.3)') QRZ_scale*bmelt ; mesg = trim(mesg)//trim(msg2)
+      write(msg2,'(" bmelt=",ES11.3)') QRZ_scale*bmelt ; mesg = trim(mesg)//trim(msg2)
     endif
     if (present(tmelt)) then
-      write (msg2,'(" tmelt=",ES11.3)') QRZ_scale*tmelt ; mesg = trim(mesg)//trim(msg2)
+      write(msg2,'(" tmelt=",ES11.3)') QRZ_scale*tmelt ; mesg = trim(mesg)//trim(msg2)
     endif
     call SIS_error(WARNING, mesg, all_print=.true.)
   endif
@@ -1033,7 +1033,7 @@ subroutine ice_resize_SIS2(a_ice, m_pond, m_pond_ice, m_lay, Enthalpy, Sice_ther
   integer, intent(in) :: NkIce       !< The number of ice layers.
   integer, intent(in) :: npassive    !< Number of passive tracers
   real, dimension(0:NkIce+1,npassive), &
-        intent(inout) :: TrLay       !< Passive tracer slice
+        intent(inout) :: TrLay       !< Passive tracer slice [CU ~> conc]
   real, intent(  out) :: heat_to_ocn !< energy left after ice all melted [Q R Z ~> J m-2]
   real, intent(  out) :: h2o_ice_to_ocn !< liquid water flux to ocean [R Z ~> kg m-2]
   real, intent(  out) :: h2o_ocn_to_ice !< liquid water flux from ocean [R Z ~> kg m-2]
@@ -1352,7 +1352,7 @@ subroutine add_frazil_SIS2(m_lay, Enthalpy, Sice_therm, Salin, npassive, TrLay, 
         intent(inout) :: Salin       !< Conserved ice bulk salinity by layer [S ~> gSalt kg-1]
   integer, intent(in) :: npassive    !< Number of passive tracers
   real, dimension(NkIce+1,npassive), &
-        intent(inout) :: TrLay       !< Passive tracer in the column layer [Conc]
+        intent(inout) :: TrLay       !< Passive tracer in the column layer [CU ~> conc]
   real, intent(in   ) :: frazil      !< frazil in energy units [Q R Z ~> J m-2]
   real, intent(in   ) :: tfw         !< seawater freezing temperature [C ~> degC]
   integer, intent(in) :: NkIce       !< The number of ice layers.
@@ -1453,7 +1453,7 @@ subroutine rebalance_ice_layers(m_lay, mtot_ice, Enthalpy, Salin, NkIce, npassiv
   integer,                    intent(in)    :: NkIce  !< The number of ice layers.
   integer,                    intent(in)    :: npassive !< Number of passive tracers
   real, dimension(0:NkIce+1,npassive), &
-                              intent(inout) :: TrLay !< Passive tracer in the column layer [Conc]
+                              intent(inout) :: TrLay !< Passive tracer in the column layer [CU ~> conc]
 
   real, dimension(NkIce) :: mlay_new     ! New mass in a layer [R Z ~> kg m-2]
   real, dimension(NkIce) :: enth_ice_new ! New integrated enthalpy [Q R Z ~> J m-2]
@@ -1679,7 +1679,7 @@ end function enth_from_TS
 function enthalpy_liquid_freeze(S, ITV)
   real, intent(in)  :: S  !< The ice bulk salinity [S ~> gSalt kg-1]
   type(ice_thermo_type), intent(in) :: ITV !< The ice thermodynamic parameter structure.
-  real :: enthalpy_liquid_freeze
+  real :: enthalpy_liquid_freeze ! The enthalpy of liquid water at the freezing point [Q ~> J kg-1].
 
   enthalpy_liquid_freeze = ITV%Cp_water*(ITV%dTf_dS*S) + ITV%enth_liq_0
 
@@ -1927,8 +1927,8 @@ function Temp_from_En_S(En, Saln, ITV) result(Temp)
 
 !   These were used to debug this routine.
 !      if (itt > 5) then
-!        write (*,'("dTemp = ",8E12.4)') US%C_to_degC*dTemp(1:8)
-!        write (*,'("T_itt = ",8E14.6)') US%C_to_degC*T_itt(1:8)
+!        write(*,'("dTemp = ",8E12.4)') US%C_to_degC*dTemp(1:8)
+!        write(*,'("T_itt = ",8E14.6)') US%C_to_degC*T_itt(1:8)
 !      endif
     endif
   endif

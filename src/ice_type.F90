@@ -54,10 +54,10 @@ type ice_data_type !  ice_public_type
   logical  :: shared_slow_fast_PEs = .true. !< If true, the fast and slow ice use the same processors
                                     !! and domain decomposition
   integer  :: xtype          !< An integer specifying the type for the exchange
-  integer, pointer, dimension(:)   :: slow_pelist =>NULL() !< Used for flux-exchange with slow processes.
-  integer, pointer, dimension(:)   :: fast_pelist =>NULL() !< Used for flux-exchange with fast processes.
-  integer, pointer, dimension(:)   :: pelist   =>NULL() !< Used for flux-exchange.
-  logical, pointer, dimension(:,:) :: ocean_pt =>NULL() !< An array that indicates ocean points as true.
+  integer, pointer, dimension(:)   :: slow_pelist => NULL() !< Used for flux-exchange with slow processes.
+  integer, pointer, dimension(:)   :: fast_pelist => NULL() !< Used for flux-exchange with fast processes.
+  integer, pointer, dimension(:)   :: pelist   => NULL() !< Used for flux-exchange.
+  logical, pointer, dimension(:,:) :: ocean_pt => NULL() !< An array that indicates ocean points as true.
 
   ! These fields are used to provide information about the ice surface to the
   ! atmosphere, and contain separate values for each ice thickness category.
@@ -87,7 +87,7 @@ type ice_data_type !  ice_public_type
     u_surf      => NULL(), &  !< The eastward surface velocities of the ocean (:,:,1) or sea-ice [m s-1].
     v_surf      => NULL()     !< The northward surface velocities of the ocean (:,:,1) or sea-ice [m s-1].
   real, pointer, dimension(:,:)   :: &
-    s_surf         =>NULL()   !< The ocean's surface salinity [gSalt kg-1].
+    s_surf      => NULL()     !< The ocean's surface salinity [gSalt kg-1].
 
   ! These arrays will be used to set the forcing for the ocean.
   real, pointer, dimension(:,:) :: &
@@ -246,7 +246,7 @@ subroutine ice_type_slow_reg_restarts(domain, CatIce, param_file, Ice, &
 
   if (present(gas_fluxes)) &
     call coupler_type_spawn(gas_fluxes, Ice%ocean_fluxes, (/isc,isc,iec,iec/), &
-                            (/jsc,jsc,jec,jec/),  suffix = '_ice')
+                            (/jsc,jsc,jec,jec/),  suffix='_ice')
 
   ! These are used by the ocean model, and need to be in the slow PE restarts.
   if (associated(Ice_restart)) then
@@ -262,7 +262,7 @@ subroutine ice_type_slow_reg_restarts(domain, CatIce, param_file, Ice, &
     call register_restart_field(Ice_restart, 'calving',     Ice%calving)
     if (associated(Ice%adot)) call register_restart_field(Ice_restart, 'adot',     Ice%adot)
     call register_restart_field(Ice_restart, 'runoff_hflx', Ice%runoff_hflx, mandatory=.false.)
-    call register_restart_field(Ice_restart, 'calving_hflx',Ice%calving_hflx, mandatory=.false.)
+    call register_restart_field(Ice_restart, 'calving_hflx', Ice%calving_hflx, mandatory=.false.)
     call register_restart_field(Ice_restart, 'p_surf',      Ice%p_surf)
     call register_restart_field(Ice_restart, 'flux_sw_vis_dir', Ice%flux_sw_vis_dir)
     call register_restart_field(Ice_restart, 'flux_sw_vis_dif', Ice%flux_sw_vis_dif)
@@ -328,7 +328,7 @@ subroutine ice_type_fast_reg_restarts(domain, CatIce, param_file, Ice, &
 
   if (present(gas_fields_ocn)) &
     call coupler_type_spawn(gas_fields_ocn, Ice%ocean_fields, (/isc,isc,iec,iec/), &
-                            (/jsc,jsc,jec,jec/), (/1, km/), suffix = '_ice')
+                            (/jsc,jsc,jec,jec/), (/1, km/), suffix='_ice')
 
   ! Now register some of these arrays to be read from the restart files.
   ! These are used by the atmospheric model, and need to be in the fast PE restarts.
@@ -480,8 +480,8 @@ subroutine Ice_public_type_bounds_check(Ice, G, msg)
   integer :: i, j, k, l, i2, j2, k2, isc, iec, jsc, jec, ncat, i_off, j_off
   integer :: n_bad, i_bad, j_bad, k_bad
   logical :: fluxes_avail
-  real    :: t_min, t_max
-  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin
+  real    :: t_min, t_max ! The permitted range of temperatures [degK]
+  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin [degK]
 
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec
   i_off = LBOUND(Ice%t_surf,1) - G%isc ; j_off = LBOUND(Ice%t_surf,2) - G%jsc
@@ -566,10 +566,10 @@ subroutine ice_stock_pe(Ice, index, value)
 
   type(ice_data_type), intent(in) :: Ice !< The publicly visible ice data type.
   integer, intent(in) :: index !< A coded integer indicating which stock to find
-  real, intent(out)   :: value !< The integrated stock quantity
+  real, intent(out)   :: value !< The integrated stock quantity [various]
 
   type(ice_state_type), pointer :: IST => NULL()
-  real :: icebergs_value
+  real :: icebergs_value ! The contribution to the integrated stock quantity from icebergs [various]
   real :: LI  ! Latent heat of fusion [Q ~> J kg-1]
   real :: part_area ! The area of an ice thickness partition in a cell [m2]
   real :: kg_H    ! A conversion factor from the ice thickness units to kg m-2 [kg m-2 H-1 ~> 1]
@@ -580,7 +580,7 @@ subroutine ice_stock_pe(Ice, index, value)
   type(SIS_hor_grid_type), pointer :: G => NULL()
 
   value = 0.0
-  if(.not.Ice%pe) return
+  if (.not.Ice%pe) return
 
   if (associated(Ice%sCS)) then
     IST => Ice%sCS%IST

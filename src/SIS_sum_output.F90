@@ -106,7 +106,7 @@ subroutine SIS_sum_output_init(G, param_file, directory, Input_start_time, US, C
   type(unit_scale_type),    intent(in)    :: US     !< A structure with unit conversion factors
   type(SIS_sum_out_CS),     pointer       :: CS     !< A pointer that is set to point to the control
                                                     !! structure for this module
-  integer, target, optional,intent(inout) :: ntrunc !< The integer that stores the number of times
+  integer, target, optional, intent(inout) :: ntrunc !< The integer that stores the number of times
                                                     !! the velocity has been truncated since the
                                                     !! last call to write_ice_statistics
 
@@ -114,7 +114,7 @@ subroutine SIS_sum_output_init(G, param_file, directory, Input_start_time, US, C
   character(len=40)  :: mdl = "SIS_sum_output" ! This module's name.
   character(len=200) :: statsfile  ! The name of the statistics file.
   character(len=32) :: filename_appendix = "" !fms appendix to filename for ensemble runs
-  
+
   ! This include declares and sets the variable "version".
 # include "version_variable.h"
 
@@ -309,13 +309,13 @@ subroutine write_ice_statistics(IST, day, n, G, US, IG, CS, message, check_colum
   integer :: i, j, k, isc, iec, jsc, jec, isr, ier, jsr, jer, L, m, nlay, ncat, hem
   integer :: start_of_day, num_days
   integer :: iyear, imonth, iday, ihour, iminute, isecond, itick ! For call to get_date()
-  real    :: reday     ! A real representation of the output time.
+  real    :: reday     ! A real representation of the output time in units given by CS%Timeunit, often [days]
   character(len=120) :: statspath_nc
   character(len=300) :: mesg
   character(len=48)  :: msg_start
   character(len=32)  :: mesg_intro, time_units, day_str, n_str, trunc_str
 
-  real :: Tr_stocks(MAX_FIELDS_)
+  real :: Tr_stocks(MAX_FIELDS_)  ! Globally integrated amounts of each tracer [kg conc]
   character(len=40), dimension(MAX_FIELDS_) :: &
     Tr_names, Tr_units
   integer :: nTr_stocks
@@ -658,7 +658,7 @@ subroutine write_ice_statistics(IST, day, n, G, US, IG, CS, message, check_colum
 !        write(*,'("      Total ",a,": ",ES24.16,X,a)') &
 !             trim(Tr_names(m)), Tr_stocks(m), trim(Tr_units(m))
 !
-!        if(Tr_minmax_got(m)) then
+!        if (Tr_minmax_got(m)) then
 !          write(*,'(64X,"Global Min:",ES24.16,X,"at: (", f7.2,","f7.2,","f8.2,")"  )') &
 !               Tr_min(m),Tr_min_x(m),Tr_min_y(m),Tr_min_z(m)
 !          write(*,'(64X,"Global Max:",ES24.16,X,"at: (", f7.2,","f7.2,","f8.2,")"  )') &
@@ -676,14 +676,14 @@ subroutine write_ice_statistics(IST, day, n, G, US, IG, CS, message, check_colum
     if (abs(mass_imb) > CS%imb_tol*abs(Mass) .and. (abs(Mass) > 0.0)) then
       write(mesg,'("Mass imbalance of ",ES11.4," (",ES8.1,") detected at i,j=",2(i4), &
                   &" Lon/Lat = ",2(f8.2))') &
-                  mass_imb, mass_imb/max(abs(mass),abs(mass_imb)), &
+                  mass_imb, mass_imb / max(abs(mass), abs(mass_imb)), &
                   i, j, G%geolonT(i,j), G%geolatT(i,j)
       call SIS_error(WARNING, mesg, all_print=.true.)
     endif
     if (abs(heat_imb) > CS%imb_tol*abs(Heat) .and. (abs(Heat) > 0.0)) then
       write(mesg,'("Heat imbalance of ",ES11.4," (",ES8.1,") detected at i,j=",2(i4), &
                   &" Lon/Lat = ",2(f8.2))') &
-                  heat_imb, heat_imb/max(abs(heat),abs(heat_imb)), i, j, &
+                  heat_imb, heat_imb / max(abs(heat), abs(heat_imb)), i, j, &
                   G%geolonT(i,j), G%geolatT(i,j)
       call SIS_error(WARNING, mesg, all_print=.true.)
     endif

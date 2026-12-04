@@ -34,7 +34,7 @@ logical :: do_leads = .true.   !< when do_leads=false there is no fractional ice
 logical :: sst_degk = .false.  !< when sst_degk=true the input sst data is in degrees Kelvin
                                !! otherwise it is assumed to be in degrees Celsius
 
- integer :: repeat_date(3)=(/-1,-1,-1/) !< amip date for repeating single day (rsd) option
+integer :: repeat_date(3) = (/-1,-1,-1/) !< amip date for repeating single day (rsd) option
 
 namelist / ice_spec_nml / mcm_ice, do_leads, minimum_ice_concentration, &
                           minimum_ice_thickness, sst_degk, sst_pert, repeat_date
@@ -64,23 +64,23 @@ subroutine get_sea_surface(Time, HI, SST, ice_conc, ice_thick, ice_domain, ice_d
 
   character(len=128), parameter :: version = '$Id: ice_spec.F90,v 1.1.2.1.6.1.2.1.2.1 2013/06/18 22:24:14 nnz Exp $'
   character(len=128), parameter :: tagname = '$Name: siena_201305_ice_sis2_5layer_dEdd_nnz $'
-  real ::  t_sw_freeze0 = -1.8
-  real ::  t_sw_freeze
+  real ::  t_sw_freeze0 = -1.8 ! A typical freezing temperature [degC]
+  real ::  t_sw_freeze ! A typical freezing temperature in [degC] or [degK]
   real :: SST_offset ! An offset between the observed SST and the output value, either to correct
                      ! for differences in temperature units or to apply a perturbation [degC]
   real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin [degK]
-  real    :: degC_scale ! A scaling factor to the internal units of temperature
+  real    :: degC_scale ! A scaling factor to the internal units of temperature [C degC-1 ~> 1]
   integer :: i, j
   integer :: ierr, io, unit
   type(time_type) :: Spec_Time
   integer :: tod(3), dum1, dum2, dum3
 
   if (.not.module_is_initialized) then
-  read (input_nml_file, nml=ice_spec_nml, iostat=io)
-    ierr = check_nml_error(io,'ice_spec_nml')
-    write (stdout(),'(/)')
-    write (stdout(), ice_spec_nml)
-    write (stdlog(), ice_spec_nml)
+  read(input_nml_file, nml=ice_spec_nml, iostat=io)
+    ierr = check_nml_error(io, 'ice_spec_nml')
+    write(stdout(), '(/)')
+    write(stdout(), ice_spec_nml)
+    write(stdlog(), ice_spec_nml)
 
     call write_version_number(version, tagname)
     module_is_initialized = .true.
@@ -88,13 +88,13 @@ subroutine get_sea_surface(Time, HI, SST, ice_conc, ice_thick, ice_domain, ice_d
 
   if (present(ice_domain)) then
     call data_override_unset_domains(unset_Ice=.true., must_be_set=.false.)
-    call data_override_init(Ice_domain_in = Ice_domain)
+    call data_override_init(Ice_domain_in=Ice_domain)
   endif
 
 ! modify time repeating single day option
   if (all(repeat_date>0)) then
-    call get_date(Time,dum1,dum2,dum3,tod(1),tod(2),tod(3))
-    Spec_Time = set_date(repeat_date(1),repeat_date(2),repeat_date(3),tod(1),tod(2),tod(3))
+    call get_date(Time, dum1, dum2, dum3, tod(1), tod(2), tod(3))
+    Spec_Time = set_date(repeat_date(1), repeat_date(2), repeat_date(3), tod(1), tod(2), tod(3))
   else
     Spec_Time = Time
   endif
@@ -117,7 +117,7 @@ subroutine get_sea_surface(Time, HI, SST, ice_conc, ice_thick, ice_domain, ice_d
     call data_override_unset_domains(unset_Ice=.true.)
 
     ! Reset the data_override ice domain back to the one expected by the coupler.
-    if (present(ice_domain_end)) call data_override_init(Ice_domain_in = Ice_domain_end)
+    if (present(ice_domain_end)) call data_override_init(Ice_domain_in=Ice_domain_end)
   endif
 
   if (mcm_ice) then
@@ -131,7 +131,7 @@ subroutine get_sea_surface(Time, HI, SST, ice_conc, ice_thick, ice_domain, ice_d
 !           error to roughly match supersource behavior.
 !           5/22/01; 8/23/01
 
-    where (iceh < 0.01) iceh=0.0
+    where (iceh < 0.01) iceh = 0.0
     where (iceh > 0.0)
       icec = 1.0
     end where

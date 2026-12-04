@@ -92,7 +92,7 @@ subroutine post_ice_state_diagnostics(IDs, IST, OSS, IOF, dt_slow, Time, G, US, 
     mass_by_cat ! Sea ice mass per unit ocean area by thickness category [R Z ~> kg m-2]
   real, dimension(SZI_(G),SZJ_(G),IG%CatIce) :: &
     thick_by_cat ! Sea ice thickness by thickness category [Z ~> m]
-  real, dimension(SZI_(G),SZJ_(G)) :: diagVar ! A temporary array for diagnostics.
+  real, dimension(SZI_(G),SZJ_(G)) :: diagVar ! A temporary array for diagnostics [nondim]
   real, dimension(IG%NkIce) :: S_col ! Specified thermodynamic salinity of each
                                      ! ice layer if spec_thermo_sal is true [S ~> gSalt kg-1]
   real :: rho_ice  ! The nominal density of sea ice [R ~> kg m-3].
@@ -289,7 +289,7 @@ subroutine post_ocean_sfc_diagnostics(OSS, dt_slow, Time, G, diag, IST)
   type(time_type),            intent(in)    :: Time     !< The ending time of these diagnostics
   type(SIS_hor_grid_type),    intent(inout) :: G    !< The horizontal grid type
   type(SIS_diag_ctrl),        pointer       :: diag !< A structure that is used to regulate diagnostic output
-  type(ice_state_type),       optional,intent(in) :: IST !< A type describing the state of the sea ice
+  type(ice_state_type), optional, intent(in) :: IST !< A type describing the state of the sea ice
 
   real :: Idt_slow  ! The inverse of the thermodynamic step [T-1 ~> s-1].
   real :: LatHtFus  ! The latent heat of fusion of ice [Q ~> J kg-1].
@@ -338,7 +338,7 @@ subroutine register_ice_state_diagnostics(Time, IG, US, param_file, diag, IDs)
   character(len=40) :: mdl = "SIS_ice_diags" ! This module's name.
   logical :: do_ridging
   integer :: n, nLay
-  real, parameter :: missing = -1e34
+  real, parameter :: missing = -1e34 ! A missing value for the snow area percentage [nondim]
 
   nLay = IG%NkIce
 
@@ -381,7 +381,7 @@ subroutine register_ice_state_diagnostics(Time, IG, US, param_file, diag, IDs)
   IDs%id_sisnconc_CMOR = register_diag_field('ice_model', 'sisnconc_CMOR', diag%axesT1, Time, &
                'Snow Area Percentage', units='%', conversion=100.0, missing_value=missing, &
                standard_name="SurfaceSnowAreaFraction")
-  IDs%id_sisnthick= register_diag_field('ice_model', 'sisnthick', diag%axesT1, Time, &
+  IDs%id_sisnthick = register_diag_field('ice_model', 'sisnthick', diag%axesT1, Time, &
                'snow thickness', units='m', conversion=US%Z_to_m)
 
   IDs%id_t_iceav = register_diag_field('ice_model', 'T_bulkice', diag%axesT1, Time, &
@@ -416,7 +416,7 @@ subroutine register_ice_state_diagnostics(Time, IG, US, param_file, diag, IDs)
                'snow mass', units='kg m-2', conversion=US%RZ_to_kg_m2)
   IDs%id_mib  = register_diag_field('ice_model', 'MIB', diag%axesT1, Time, &
                'ice + snow + bergs mass', units='kg m-2', conversion=US%RZ_to_kg_m2)
-  IDs%id_e2m  = register_diag_field('ice_model','E2MELT' ,diag%axesT1, Time, &
+  IDs%id_e2m  = register_diag_field('ice_model', 'E2MELT', diag%axesT1, Time, &
                'heat needed to melt ice', units='J m-2', conversion=US%Q_to_J_kg*US%RZ_to_kg_m2)
 
   call get_param(param_file, mdl, "DO_RIDGING", do_ridging, &

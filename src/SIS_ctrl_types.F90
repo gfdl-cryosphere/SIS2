@@ -195,9 +195,10 @@ subroutine ice_diagnostics_init(IOF, OSS, FIA, G, US, IG, diag, Time, Cgrid)
   logical,          optional, intent(in)    :: Cgrid !< If true, use a C-grid discretization for the
                                                     !! sea ice velocities.  The default is true.
 
-  real, dimension(G%isc:G%iec,G%jsc:G%jec) :: tmp_diag ! A temporary diagnostic array
+  real, dimension(G%isc:G%iec,G%jsc:G%jec) :: tmp_diag ! The local cell area normalized
+                                        !  by the area of the sphere [nondim]
   real                  :: I_area_Earth ! The inverse of the area of the sphere [L-2 ~> m-2].
-  real, parameter       :: missing = -1e34  ! The fill value for missing data.
+  real, parameter       :: missing = -1e34  ! The fill value for missing data [arbitrary]
   integer               :: id_geo_lon, id_geo_lat, id_sin_rot, id_cos_rot, id_cell_area
   logical               :: Cgrid_dyn
   logical               :: sent
@@ -212,7 +213,7 @@ subroutine ice_diagnostics_init(IOF, OSS, FIA, G, US, IG, diag, Time, Cgrid)
   id_sin_rot   = register_static_field('ice_model', 'SINROT', diag%axesT1, &
                  '-SINROT,COSROT points north', 'none')
   id_cos_rot   = register_static_field('ice_model', 'COSROT', diag%axesT1, &
-                 'COSROT,SINROT points east','none')
+                 'COSROT,SINROT points east', 'none')
   id_geo_lon   = register_static_field('ice_model', 'GEOLON', diag%axesT1, 'longitude', &
                  'degrees')
   id_geo_lat   = register_static_field('ice_model', 'GEOLAT', diag%axesT1, 'latitude', &
@@ -244,9 +245,9 @@ subroutine ice_diagnostics_init(IOF, OSS, FIA, G, US, IG, diag, Time, Cgrid)
                'liquid runoff sensible heat flux', units='W m-2', conversion=US%QRZ_T_to_W_m2)
   FIA%id_calving_hflx = register_SIS_diag_field('ice_model', 'CALVING_HFLX', diag%axesT1, Time, &
                'frozen runoff sensible heat flux', units='W m-2', conversion=US%QRZ_T_to_W_m2)
-  FIA%id_evap     = register_SIS_diag_field('ice_model', 'EVAP',diag%axesT1, Time, &
+  FIA%id_evap     = register_SIS_diag_field('ice_model', 'EVAP', diag%axesT1, Time, &
                'evaporation', units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
-  
+
   !CMOR evaporation diagnostics
   FIA%id_evap_i   = register_SIS_diag_field('ice_model', 'EVAPi', diag%axesT1, Time, &
                'evaporation and sublimation of ice (negative corresponds to ice loss)', &
@@ -320,7 +321,7 @@ subroutine ice_diagnostics_init(IOF, OSS, FIA, G, US, IG, diag, Time, Cgrid)
     FIA%id_dshdt = register_SIS_diag_field('ice_model', 'dSH_dT', diag%axesTc0, Time, &
                'partial derivative of sensible heat flux with ice skin temperature', &
                units='W m-2 K-1', conversion=US%QRZ_T_to_W_m2*US%degC_to_C)
-    FIA%id_tsfc_cat =register_SIS_diag_field('ice_model', 'TS_CAT', diag%axesTc0, Time, &
+    FIA%id_tsfc_cat = register_SIS_diag_field('ice_model', 'TS_CAT', diag%axesTc0, Time, &
                'surface temperature by category', units='degC', conversion=US%C_to_degC)
   endif
   FIA%id_evap_cat  = register_SIS_diag_field('ice_model', 'EVAP_CAT', diag%axesTc0, Time, &
@@ -333,7 +334,7 @@ subroutine ice_diagnostics_init(IOF, OSS, FIA, G, US, IG, diag, Time, Cgrid)
 
   FIA%id_tsfc     = register_SIS_diag_field('ice_model', 'TS', diag%axesT1, Time, &
                'surface temperature', units='degC', conversion=US%C_to_degC)
-  FIA%id_sitemptop= register_SIS_diag_field('ice_model', 'sitemptop', diag%axesT1, Time, &
+  FIA%id_sitemptop = register_SIS_diag_field('ice_model', 'sitemptop', diag%axesT1, Time, &
                'surface temperature', units='degC', conversion=US%C_to_degC)
   FIA%id_sitemptop_CMOR = register_SIS_diag_field('ice_model', 'sitemptop_CMOR', diag%axesT1, Time, &
                'Surface Temperature of Sea ice', units='Kelvin', conversion=US%C_to_degC, &
@@ -368,7 +369,7 @@ subroutine ice_diagnostics_init(IOF, OSS, FIA, G, US, IG, diag, Time, Cgrid)
 
   OSS%id_frazil   = register_SIS_diag_field('ice_model', 'FRAZIL', diag%axesT1, Time, &
                'energy flux of frazil formation', units='W m-2', conversion=US%QRZ_T_to_W_m2)
-  
+
   OSS%id_frazilmass   = register_SIS_diag_field('ice_model', 'FRAZILMASS', diag%axesT1, Time, &
                'mass flux of frazil formation', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
@@ -426,7 +427,6 @@ subroutine ice_diags_fast_init(Rad, G, IG, diag, Time, component)
                                                     !! set with the current model time.
   character(len=*), optional, intent(in)    :: component !< An optional alternate component name
 
-  real, parameter       :: missing = -1e34  ! The fill value for missing data.
   integer :: i, j, k, isc, iec, jsc, jec, n, nLay
   character(len=8) :: nstr
   character(len=40) :: comp_name  ! The name for this component in the diag tables.
@@ -446,27 +446,27 @@ subroutine ice_diags_fast_init(Rad, G, IG, diag, Time, component)
              cmor_field_name='sifllwdtop', &
              cmor_standard_name='surface_downwelling_longwave_flux_in_air', &
              cmor_long_name='Downwelling Longwave Flux over Sea Ice')
- 
+
   Rad%id_alb      = register_SIS_diag_field(trim(comp_name), 'ALB', diag%axesT1, Time, &
                'surface albedo [0,1]', units="nondim" )
   Rad%id_coszen   = register_SIS_diag_field(trim(comp_name), 'coszen', diag%axesT1, Time, &
                'cosine of the solar zenith angle for the next radiation step [-1,1]', &
                units="nondim" )
-  Rad%id_sw_abs_sfc= register_SIS_diag_field(trim(comp_name), 'sw_abs_sfc', diag%axesT1, Time, &
+  Rad%id_sw_abs_sfc = register_SIS_diag_field(trim(comp_name), 'sw_abs_sfc', diag%axesT1, Time, &
                'SW frac. abs. at the ice surface [0,1]', units="nondim" )
-  Rad%id_sw_abs_snow= register_SIS_diag_field(trim(comp_name), 'sw_abs_snow', diag%axesT1, Time, &
+  Rad%id_sw_abs_snow = register_SIS_diag_field(trim(comp_name), 'sw_abs_snow', diag%axesT1, Time, &
                'SW frac. abs. in snow [0,1]', units="nondim" )
 
   call safe_alloc_ids_1d(Rad%id_sw_abs_ice, nLay)
   do n=1,nLay
     write(nstr, '(I4)') n ; nstr = adjustl(nstr)
-    Rad%id_sw_abs_ice(n) = register_SIS_diag_field(trim(comp_name),'sw_abs_ice'//trim(nstr), &
+    Rad%id_sw_abs_ice(n) = register_SIS_diag_field(trim(comp_name), 'sw_abs_ice'//trim(nstr), &
                  diag%axesT1, Time, 'SW fraction absorbed in ice layer '//trim(nstr)//' [0,1]', &
                  units="nondim" )
   enddo
-  Rad%id_sw_pen= register_SIS_diag_field(trim(comp_name),'sw_pen', diag%axesT1, Time, &
+  Rad%id_sw_pen = register_SIS_diag_field(trim(comp_name), 'sw_pen', diag%axesT1, Time, &
                'SW fraction penetrating the ice surface [0,1]', units="nondim" )
-  Rad%id_sw_abs_ocn= register_SIS_diag_field(trim(comp_name),'sw_abs_ocn', diag%axesT1, Time, &
+  Rad%id_sw_abs_ocn = register_SIS_diag_field(trim(comp_name), 'sw_abs_ocn', diag%axesT1, Time, &
                'SW fraction sent to the ocean [0,1]', units="nondim" )
 
   Rad%id_alb_vis_dir = register_SIS_diag_field(trim(comp_name), 'alb_vis_dir', diag%axesT1, Time, &
@@ -477,11 +477,11 @@ subroutine ice_diags_fast_init(Rad, G, IG, diag, Time, component)
                'ice surface albedo nir_dir [0,1]', units="nondim" )
   Rad%id_alb_nir_dif = register_SIS_diag_field(trim(comp_name), 'alb_nir_dif', diag%axesT1, Time, &
                'ice surface albedo nir_dif [0,1]', units="nondim" )
-  Rad%id_tskin = register_SIS_diag_field(trim(comp_name),'Tskin', diag%axesTc, Time, &
+  Rad%id_tskin = register_SIS_diag_field(trim(comp_name), 'Tskin', diag%axesTc, Time, &
                'Skin temperature', units='degC', conversion=G%US%C_to_degC)
-  Rad%id_cn = register_SIS_diag_field(trim(comp_name),'CN_fast', diag%axesTc, Time, &
+  Rad%id_cn = register_SIS_diag_field(trim(comp_name), 'CN_fast', diag%axesTc, Time, &
                'Category concentration [0,1]', units="nondim" )
-  Rad%id_mi = register_SIS_diag_field(trim(comp_name),'MI_fast', diag%axesTc, Time, &
+  Rad%id_mi = register_SIS_diag_field(trim(comp_name), 'MI_fast', diag%axesTc, Time, &
                'Category concentration [0,1]', units="nondim" )
 
 end subroutine ice_diags_fast_init

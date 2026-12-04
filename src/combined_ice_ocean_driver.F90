@@ -49,7 +49,7 @@ type, public :: ice_ocean_driver_type ; private
   logical :: use_intersperse_bug !< If true, use a bug in the intersperse option where the ocean
                               !! state was not being passed to the sea ice.
   real :: dt_coupled_dyn      !< The time step for coupling the ice and ocean dynamics when
-                              !! INTERSPERSE_ICE_OCEAN is true, or <0 to use the coupled timestep.
+                              !! INTERSPERSE_ICE_OCEAN is true [s], or <0 to use the coupled timestep.
                               !! The default is -1.
 end type ice_ocean_driver_type
 
@@ -98,7 +98,7 @@ subroutine ice_ocean_driver_init(CS, Time_init, Time_in)
     call MOM_error(FATAL, 'Required namelist file input.nml does not exist.')
   endif
 
-  ierr=1 ; do while (ierr /= 0)
+  ierr = 1 ; do while (ierr /= 0)
     read(unit, nml=ice_ocean_driver_nml, iostat=io, end=10)
     ierr = check_nml_error(io, 'ice_ocean_driver_nml')
   enddo
@@ -270,7 +270,7 @@ end subroutine update_slow_ice_and_ocean
 !! a ice-ocean boundary type on the same grid.
 subroutine direct_flux_ice_to_IOB(Time, Ice, IOB, do_thermo)
   type(time_type),    intent(in)    :: Time !< Current time
-  type(ice_data_type),intent(in)    :: Ice  !< A derived data type to specify ice boundary data
+  type(ice_data_type), intent(in)   :: Ice  !< A derived data type to specify ice boundary data
   type(ice_ocean_boundary_type), &
                       intent(inout) :: IOB  !< A derived data type to specify properties
                                             !! and fluxes passed from ice to ocean
@@ -376,7 +376,7 @@ end subroutine direct_flux_ice_to_IOB
 !! The data_override is similar to flux_ocean_to_ice_finish
 subroutine direct_flux_ocn_to_OIB(Time, Ocean, OIB, Ice, do_thermo)
   type(time_type),    intent(in)     :: Time  !< Current time
-  type(ocean_public_type),intent(in) :: Ocean !< A derived data type to specify ocean boundary data
+  type(ocean_public_type), intent(in) :: Ocean !< A derived data type to specify ocean boundary data
   type(ocean_ice_boundary_type), intent(inout)   :: OIB !< A type containing ocean surface fields that
                                                       !! are used to drive the sea ice
   logical,  optional, intent(in)     :: do_thermo !< If present and false, do not update the
@@ -396,16 +396,16 @@ subroutine direct_flux_ocn_to_OIB(Time, Ocean, OIB, Ice, do_thermo)
   if (ASSOCIATED(OIB%sea_level)) OIB%sea_level = Ocean%sea_lev
 
   if (do_therm) then
-   if (ASSOCIATED(OIB%t)) OIB%t = Ocean%t_surf
-   if (ASSOCIATED(OIB%s)) OIB%s = Ocean%s_surf
-   if (ASSOCIATED(OIB%frazil)) then
-!   if(do_area_weighted_flux) then
-!     OIB%frazil = Ocean%frazil * Ocean%area
-!     call divide_by_area(OIB%frazil, Ice%area)
-!   else
-     OIB%frazil = Ocean%frazil
-!   endif
-   endif
+    if (ASSOCIATED(OIB%t)) OIB%t = Ocean%t_surf
+    if (ASSOCIATED(OIB%s)) OIB%s = Ocean%s_surf
+    if (ASSOCIATED(OIB%frazil)) then
+!     if (do_area_weighted_flux) then
+!       OIB%frazil = Ocean%frazil * Ocean%area
+!       call divide_by_area(OIB%frazil, Ice%area)
+!     else
+      OIB%frazil = Ocean%frazil
+!     endif
+    endif
   endif
 
   ! Extra fluxes

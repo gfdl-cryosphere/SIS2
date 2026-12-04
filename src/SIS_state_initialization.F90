@@ -52,22 +52,23 @@ subroutine initialize_ice_categories(IG, Rho_ice, US, PF, hLim_vals)
   ! Initialize IG%cat_thick_lim and IG%mH_cat_bound here.
   !  ###This subroutine should be extended to add more options.
 
-  real :: hlim_dflt(8) = (/ 1.0e-10, 0.1, 0.3, 0.7, 1.1, 1.5, 2.0, 2.5 /) ! lower thickness limits 1...CatIce
+  real :: hlim_dflt(8) = (/ 1.0e-10, 0.1, 0.3, 0.7, 1.1, 1.5, 2.0, 2.5 /)
+     ! Lower thickness limits for each category [m] 1...CatIce
   integer :: k, CatIce, list_size
 
   CatIce = IG%CatIce
   list_size = -1
   if (present(hLim_vals)) then ; if (size(hLim_vals(:)) > 1) then
     list_size = size(hlim_vals(:))
-    do k=1,min(CatIce+1,list_size) ; IG%cat_thick_lim(k) = hlim_vals(k) ; enddo
+    do k = 1, min(CatIce+1, list_size) ; IG%cat_thick_lim(k) = hlim_vals(k) ; enddo
   endif ; endif
   if (list_size < 2) then  ! Use the default categories.
     list_size = size(hlim_dflt(:))
-    do k=1,min(CatIce+1,list_size) ; IG%cat_thick_lim(k) = hlim_dflt(k) ; enddo
+    do k = 1, min(CatIce+1, list_size) ; IG%cat_thick_lim(k) = hlim_dflt(k) ; enddo
   endif
 
   if ((CatIce+1 > list_size) .and. (list_size > 1)) then
-    do k=list_size+1, CatIce+1
+    do k = list_size+1, CatIce+1
       IG%cat_thick_lim(k) =  2.0*IG%cat_thick_lim(k-1) - IG%cat_thick_lim(k-2)
     enddo
   endif
@@ -241,7 +242,7 @@ subroutine ice_state_thermo_init(IST, Ice, G, IG, US, PF, init_Time, just_read_p
   type(ice_grid_type),     intent(in)    :: IG   !< The sea-ice specific grid type
   type(unit_scale_type),   intent(in)    :: US   !< A structure with unit conversion factors
   type(param_file_type),   intent(in)    :: PF   !< A structure to parse for run-time parameters
-   type(time_type),        intent(in)    :: init_Time      !< The initialization time of the run segment
+  type(time_type),         intent(in)    :: init_Time      !< The initialization time of the run segment
   logical,       optional, intent(in)    :: just_read_params !< If true only read parameters, but
                                                  !! do not log them or change the ice state.
 !
@@ -648,7 +649,7 @@ subroutine initialize_salinity_from_file(salin, G, IG, US, PF, just_read_params)
   ! Local variables
   logical :: just_read    ! If true, just read parameters but set nothing.
   logical :: file_is_2d   ! If true, the salinity file has 2-d data.  Otherwise it includes a depth profile.
-  real :: salin_scale     ! A scaling factor to use when reading salinity.
+  real :: salin_scale     ! A scaling factor to use when reading salinity [nondim]
   character(len=40)  :: mdl = "initialize_salinity_from_file" ! This subroutine's name.
   character(len=64)  :: salin_var ! Ice salinity variable name in files
   character(len=200) :: filename, salinity_file, inputdir ! Strings for file/path

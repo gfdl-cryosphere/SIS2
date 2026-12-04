@@ -109,10 +109,10 @@ type slow_thermo_CS ; private
                             !! observations [Q R Z T-1 ~> W m-2].  A suggested value is of order 10000 W m-2.
   real    :: nudge_stab_fac !< A factor that determines whether the buoyancy flux associated with
                             !! the sea ice nudging of warm water includes a freshwater flux so as to
-                            !! be destabilizing on net (<1), stabilizing (>1), or neutral (=1).
+                            !! be destabilizing on net (<1), stabilizing (>1), or neutral (=1) [nondim].
                             !!  The default is 1.
   real    :: nudge_conc_tol !< The tolerance for mismatch in the sea ice concentrations
-                            !! before nudging begins to be applied.
+                            !! before nudging begins to be applied [nondim].
   logical :: transmute_ice  !< If true, allow ice to be transmuted directly into seawater with a
                             !! spatially varying rate as a form of outflow open boundary condition.
   real, allocatable, dimension(:,:) :: transmutation_rate  !< A spatially varying rate with which
@@ -141,13 +141,13 @@ type slow_thermo_CS ; private
                             !< A pointers to the control structures for a subsidiary module
 
   !>@{ Diagnostic IDs
-  integer :: id_qflim=-1, id_qfres=-1, id_fwnudge=-1, id_net_melt=-1, id_CMOR_melt=-1
-  integer :: id_lsrc=-1, id_lsnk=-1, id_bsnk=-1, id_sn2ic=-1
-  integer :: id_lsrc_i=-1, id_lsnk_i=-1, id_bsnk_i=-1
-  integer :: id_lsrc_s=-1, id_lsnk_s=-1, id_bsnk_s=-1
-  integer :: id_lsrc_c=-1, id_lsnk_c=-1
-  integer :: id_tsnk_i=-1, id_bsrc_i=-1, id_net_i=-1, id_net_s=-1
-  integer :: id_net_c=-1,  id_sn2ic_s=-1
+  integer :: id_qflim = -1, id_qfres = -1, id_fwnudge = -1, id_net_melt = -1, id_CMOR_melt = -1
+  integer :: id_lsrc = -1, id_lsnk = -1, id_bsnk = -1, id_sn2ic = -1
+  integer :: id_lsrc_i = -1, id_lsnk_i = -1, id_bsnk_i = -1
+  integer :: id_lsrc_s = -1, id_lsnk_s = -1, id_bsnk_s = -1
+  integer :: id_lsrc_c = -1, id_lsnk_c = -1
+  integer :: id_tsnk_i = -1, id_bsrc_i = -1, id_net_i = -1, id_net_s = -1
+  integer :: id_net_c = -1,  id_sn2ic_s = -1
   !!@}
 end type slow_thermo_CS
 
@@ -174,7 +174,6 @@ subroutine post_flux_diagnostics(IST, FIA, IOF, CS, G, US, IG, Idt_slow)
 
   real, dimension(G%isd:G%ied,G%jsd:G%jed) :: tmp2d, net_sw, sw_dn ! Shortwave fluxes[Q R Z T-1 ~> W m-2]
   real :: sw_cat ! [Q R Z T-1 ~> W m-2]
-  real, parameter :: missing = -1e34  ! A missing data fill value
   integer :: i, j, k, m, n, b, nb, isc, iec, jsc, jec, ncat
 
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec ; ncat = IG%CatIce
@@ -491,14 +490,14 @@ subroutine slow_thermodynamics(IST, dt_slow, CS, OSS, FIA, XSF, IOF, G, US, IG, 
   if (CS%id_lsrc_c>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = max(frac_area_change(i,j),0.0) * Idt_slow
+      tmp2d(i,j) = max(frac_area_change(i,j), 0.0) * Idt_slow
     enddo ; enddo
     call post_data(CS%id_lsrc_c, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_lsnk_c>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = min(frac_area_change(i,j),0.0) * Idt_slow
+      tmp2d(i,j) = min(frac_area_change(i,j), 0.0) * Idt_slow
     enddo ; enddo
     call post_data(CS%id_lsnk_c, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
@@ -616,7 +615,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
   ! but with a greater emphasis on enthalpy as the dominant state variable.
 
   real, dimension(SZI_(G),SZJ_(G),1:IG%CatIce) :: snow_to_ice ! The flux of snow to the ice [R Z ~> kg m-2]
-  real, dimension(G%isc:G%iec,G%jsc:G%jec)   :: Obs_h_ice ! Observed ice thickness for qflux calculation
+  real, dimension(G%isc:G%iec,G%jsc:G%jec)   :: Obs_h_ice ! Observed ice thickness for qflux calculation [m]
   real, dimension(G%isc:G%iec,G%jsc:G%jec)   :: Obs_cn_ice ! Observed total ice concentration [nondim]
   real, dimension(G%isc:G%iec,G%jsc:G%jec)   :: icec  ! Total ice concentration [nondim]
   real, dimension(SZI_(G),SZJ_(G))   :: &
@@ -628,7 +627,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
     bsnk_i, &             ! The bottom melting mass sink of ice [R Z T-1 ~> kg m-2 s-1]
     bsnk_s, &             ! The bottom melting mass sink of snow [R Z T-1 ~> kg m-2 s-1]
     simass_evap, &        ! The mass of ice evaporated from the surface [R Z T-1 ~> kg m-2 s-1]
-    sisnmass_evap, &      ! The mass of snow evaporated from the surface [R Z T-1 ~> kg m-2 s-1] 
+    sisnmass_evap, &      ! The mass of snow evaporated from the surface [R Z T-1 ~> kg m-2 s-1]
     tmp2d, &              ! A temporary array for mass balance diagnostics [R Z yr-1 ~> kg m-2 s-1]
     qflx_lim_ice, &       ! Ice limiting heat flux [Q R Z T-1 ~> W m-2]
     qflx_res_ice, &       ! Ice restoring heat flux [Q R Z T-1 ~> W m-2]
@@ -668,7 +667,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
                               ! calculations; otherwise use the prognostic
                               ! salinity fields for these calculations.
   real, dimension(:,:), allocatable :: TrLay
-                          ! Passive tracer slice through categories
+                          ! Passive tracer slice through categories [CU ~> conc]
                           ! By default, both the 0 (snow layer) boundary and
                           ! the NkIce+1 (surface ocean layer) are both set to 0
                           ! for all tracers
@@ -677,7 +676,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
   real :: Cp_water    ! The heat capacity of sea water [Q C-1 ~> J kg-1 degC-1]
   real :: drho_dT(1)  ! The partial derivative of density with temperature [R C-1 ~> kg m-3 degC-1]
   real :: drho_dS(1)  ! The partial derivative of density with salinity [R S-1 ~> kg m-3 ppt-1]
-  real :: pres_0(1)   ! An array of pressures [Pa]
+  real :: pres_0(1)   ! An array of pressures [R L2 T-2 ~> Pa]
   real :: rho_ice     ! The nominal density of sea ice [R ~> kg m-3].
 
   real :: Idt_slow    ! The inverse of the thermodynamic step [T-1 ~> s-1].
@@ -730,8 +729,17 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
   real :: LatHtFus     ! The latent heat of fusion of ice [Q ~> J kg-1].
   real :: ILatHtFus    ! The inverse latent heat of fusion of ice [Q-1 ~> kg J-1].
   real :: LatHtVap     ! The latent heat of vaporization of water at 0C [Q ~> J kg-1].
+  real :: s2i_agg      ! The snow to ice conversion aggregated across categories [R Z ~> kg m-2]
 
-  real :: tot_heat_in, enth_here, enth_imb, norm_enth_imb, emic2, tot_heat_in2, enth_imb2, s2i_agg
+  ! These are calculated for use in debugging when CS%column_check is true, but do not actually
+  ! play a role in the solution.
+  real :: tot_heat_in  ! The total enthaly being added to a column from both heat and mass fluxes [Q R Z ~> J m-2]
+  real :: enth_here    ! The final column integrated enthalpy [Q R Z ~> J m-2]
+  real :: enth_imb     ! The difference between the final enthalpy and the expected value [Q R Z ~> J m-2]
+  real :: norm_enth_imb ! The enthalpy imbalance normalized by the absolute value of the sources [nondim]
+  real :: emic2        ! The net enthalpy fluxes into the ice from mass fluxes [Q R Z ~> J m-2]
+  real :: tot_heat_in2 ! The total enthalpy in the column after fluxes are applied [Q R Z ~> J m-2]
+  real :: enth_imb2    ! A difference between the final enthalpy and the expected value [Q R Z ~> J m-2]
 
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec ; ncat = IG%CatIce
   NkIce = IG%NkIce ; I_Nk = 1.0 / NkIce
@@ -821,6 +829,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
           enddo ; endif
         endif
       enddo
+      ! ### This expression for qflx_res_ice is missing a factor of US%m_to_Z
       qflx_res_ice(i,j) = -(LatHtFus*rho_ice*Obs_h_ice(i,j)*Obs_cn_ice(i,j) - e2m_tot) / &
                            CS%ice_restore_timescale
       if (qflx_res_ice(i,j) < 0.0) then
@@ -947,7 +956,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
 
   ! Set up temporary tracer array
   npassive = SIS_count_passive_tracers(IST%TrReg)
-  if(npassive>0) allocate(TrLay(0:NkIce+1,npassive))
+  if (npassive>0) allocate(TrLay(0:NkIce+1,npassive))
 
 !$OMP parallel do default(none) shared(isc,iec,jsc,jec,ncat,G,US,IST,S_col0,NkIce,S_col,dt_slow, &
 !$OMP                                  snow_to_ice,heat_in,I_NK,enth_prev,enth_mass_in_col,bsnk, &
@@ -971,7 +980,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
         mass_prev = mass_prev + IST%mH_ice(i,j,k)
       endif
 
- !     evap_from_ocn = 0.0; h2o_ice_to_ocn = 0.0; heat_to_ocn = 0.0
+ !     evap_from_ocn = 0.0 ; h2o_ice_to_ocn = 0.0 ; heat_to_ocn = 0.0
 
       if (IST%mH_snow(i,j,k) == 0.0) IST%enth_snow(i,j,k,1) = &
           enth_from_TS(Temp_from_En_S(IST%enth_ice(i,j,k,1), S_col0(1), IST%ITV), &
@@ -1157,7 +1166,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
         do k=1,ncat-1
           part_sum = part_sum + IST%part_size(i,j,k)
           d_enth = fill_frac * max(0.0, LatHtFus * &
-                         (IG%mH_cat_bound(k+1) - max(IST%mH_ice(i,j,k),IG%mH_cat_bound(k))) )
+                         (IG%mH_cat_bound(k+1) - max(IST%mH_ice(i,j,k), IG%mH_cat_bound(k))) )
           if (d_enth*part_sum > FIA%frazil_left(i,j)) then
             frazil_cat(k) = FIA%frazil_left(i,j) / part_sum
             FIA%frazil_left(i,j) = 0.0
@@ -1434,42 +1443,42 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
   if (CS%id_lsnk>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = min(h2o_change(i,j),0.0) * yr_dtslow
+      tmp2d(i,j) = min(h2o_change(i,j), 0.0) * yr_dtslow
     enddo ; enddo
     call post_data(CS%id_lsnk, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_lsnk_i>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = min(h2o_change_i(i,j),0.0) * Idt_slow
+      tmp2d(i,j) = min(h2o_change_i(i,j), 0.0) * Idt_slow
     enddo ; enddo
     call post_data(CS%id_lsnk_i, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_lsnk_s>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = min(h2o_change_s(i,j),0.0) * Idt_slow
+      tmp2d(i,j) = min(h2o_change_s(i,j), 0.0) * Idt_slow
     enddo ; enddo
     call post_data(CS%id_lsnk_s, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_lsrc>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = max(h2o_change(i,j),0.0) * yr_dtslow
+      tmp2d(i,j) = max(h2o_change(i,j), 0.0) * yr_dtslow
     enddo ; enddo
     call post_data(CS%id_lsrc, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_lsrc_i>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = max(h2o_change_i(i,j),0.0) * Idt_slow
+      tmp2d(i,j) = max(h2o_change_i(i,j), 0.0) * Idt_slow
     enddo ; enddo
     call post_data(CS%id_lsrc_i, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_lsrc_s>0) then
     !$OMP parallel do default(shared)
     do j=jsc,jec ; do i=isc,iec
-      tmp2d(i,j) = max(h2o_change_s(i,j),0.0) * Idt_slow
+      tmp2d(i,j) = max(h2o_change_s(i,j), 0.0) * Idt_slow
     enddo ; enddo
     call post_data(CS%id_lsrc_s, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
@@ -1487,25 +1496,25 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
       do k=1,ncat
         s2i_agg = s2i_agg + IST%part_size(i,j,k) - snow_to_ice(i,j,k)
       enddo
-      tmp2d(i,j) = (min(h2o_change_s(i,j),0.0)*Idt_slow -  sisnmass_evap(i,j) - s2i_agg*Idt_slow)
+      tmp2d(i,j) = (min(h2o_change_s(i,j), 0.0)*Idt_slow -  sisnmass_evap(i,j) - s2i_agg*Idt_slow)
     enddo ; enddo
     call post_data(CS%id_net_s, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_bsrc_i>0) then
     !$OMP parallel do default(shared)
-    do j=jsc,jec ; do i=isc,iec   
+    do j=jsc,jec ; do i=isc,iec
       s2i_agg = 0.0
       do k=1,ncat
         s2i_agg = s2i_agg + IST%part_size(i,j,k) * snow_to_ice(i,j,k)
       enddo
-      tmp2d(i,j) = (max(h2o_change_i(i,j),0.0)*Idt_slow -  s2i_agg*Idt_slow - OSS%frazil(i,j)*ILatHtFus*Idt_slow) 
+      tmp2d(i,j) = (max(h2o_change_i(i,j), 0.0)*Idt_slow -  s2i_agg*Idt_slow - OSS%frazil(i,j)*ILatHtFus*Idt_slow)
     enddo ; enddo
     call post_data(CS%id_bsrc_i, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
   if (CS%id_tsnk_i>0) then
     !$OMP parallel do default(shared)
-    do j=jsc,jec ; do i=isc,iec   
-      tmp2d(i,j) = (min(h2o_change_i(i,j),0.0)*Idt_slow -  bsnk_i(i,j) - simass_evap(i,j))
+    do j=jsc,jec ; do i=isc,iec
+      tmp2d(i,j) = (min(h2o_change_i(i,j), 0.0)*Idt_slow -  bsnk_i(i,j) - simass_evap(i,j))
     enddo ; enddo
     call post_data(CS%id_tsnk_i, tmp2d(isc:iec,jsc:jec), CS%diag)
   endif
@@ -1542,7 +1551,7 @@ subroutine SIS2_thermodynamics(IST, dt_slow, CS, OSS, FIA, IOF, G, US, IG)
   enddo ; enddo
 
   ! Make sure TrLay is no longer allocated
-  if(allocated(TrLay)) deallocate(TrLay)
+  if (allocated(TrLay)) deallocate(TrLay)
 end subroutine SIS2_thermodynamics
 
 
@@ -1571,11 +1580,10 @@ subroutine SIS_slow_thermo_init(Time, G, US, IG, param_file, diag, CS, tracer_fl
   character(len=40) :: mdl = "SIS_slow_thermo" ! This module's name.
   logical           :: debug
   logical           :: use_isponge
-  real               :: transmute_scale ! A scaling factor to use when reading the transmutation rate.
+  real               :: transmute_scale ! A scaling factor to use when reading the transmutation rate [nondim]
   character(len=64)  :: transmute_var   ! Transmutation rate variable name in file
   character(len=200) :: filename, transmute_file, inputdir ! Strings for file/path
   integer :: i, j
-  real, parameter   :: missing = -1e34
 
   call callTree_enter("SIS_slow_thermo_init(), SIS_slow_thermo.F90")
 
@@ -1729,77 +1737,77 @@ subroutine SIS_slow_thermo_init(Time, G, US, IG, param_file, diag, CS, tracer_fl
     ispCS%use_isponge = .false.
   endif
 
-  CS%id_lsrc = register_diag_field('ice_model','LSRC', diag%axesT1, Time, &
+  CS%id_lsrc = register_diag_field('ice_model', 'LSRC', diag%axesT1, Time, &
                'frozen water local source', &
                units='kg m-2 yr-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_lsnk = register_diag_field('ice_model','LSNK',diag%axesT1, Time, &
+  CS%id_lsnk = register_diag_field('ice_model', 'LSNK', diag%axesT1, Time, &
                'frozen water local sink', &
                units='kg m-2 yr-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_bsnk = register_diag_field('ice_model','BSNK',diag%axesT1, Time, &
+  CS%id_bsnk = register_diag_field('ice_model', 'BSNK', diag%axesT1, Time, &
                'frozen water local bottom sink', &
                units='kg m-2 yr-1', conversion=864e2*365.*US%RZ_T_to_kg_m2s)
-  CS%id_lsrc_i = register_diag_field('ice_model','LSRCi', diag%axesT1, Time, &
+  CS%id_lsrc_i = register_diag_field('ice_model', 'LSRCi', diag%axesT1, Time, &
                'frozen water local source (of ice)', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_lsnk_i = register_diag_field('ice_model','LSNKi',diag%axesT1, Time, &
+  CS%id_lsnk_i = register_diag_field('ice_model', 'LSNKi', diag%axesT1, Time, &
                'frozen water local sink (of ice)', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_bsnk_i = register_diag_field('ice_model','BSNKi',diag%axesT1, Time, &
+  CS%id_bsnk_i = register_diag_field('ice_model', 'BSNKi', diag%axesT1, Time, &
                'frozen water local bottom sink (of ice)', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_field_name='sidmassmeltbot', &
                cmor_standard_name='tendency_of_sea_ice_amount_due_to_basal_melting', &
                cmor_long_name='Sea-Ice Mass Change Through Bottom Melting')
-  CS%id_lsrc_s = register_diag_field('ice_model','LSRCs', diag%axesT1, Time, &
+  CS%id_lsrc_s = register_diag_field('ice_model', 'LSRCs', diag%axesT1, Time, &
                'frozen water local source (of snow)', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_lsnk_s = register_diag_field('ice_model','LSNKs',diag%axesT1, Time, &
+  CS%id_lsnk_s = register_diag_field('ice_model', 'LSNKs', diag%axesT1, Time, &
                'frozen water local sink (of snow)', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_bsnk_s = register_diag_field('ice_model','BSNKs',diag%axesT1, Time, &
+  CS%id_bsnk_s = register_diag_field('ice_model', 'BSNKs', diag%axesT1, Time, &
                'frozen water local bottom sink (of snow)', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_lsrc_c = register_diag_field('ice_model','LSRCc', diag%axesT1, Time, &
+  CS%id_lsrc_c = register_diag_field('ice_model', 'LSRCc', diag%axesT1, Time, &
                'frozen water area local source', units='s-1', conversion=US%s_to_T)
-  CS%id_lsnk_c = register_diag_field('ice_model','LSNKc',diag%axesT1, Time, &
+  CS%id_lsnk_c = register_diag_field('ice_model', 'LSNKc', diag%axesT1, Time, &
                'frozen water area local sink', units='s-1', conversion=US%s_to_T)
 
-  !CMOR diagnostics for thermodynamics             
-  CS%id_tsnk_i = register_diag_field('ice_model','sidmassmelttop', diag%axesT1, Time, &
+  !CMOR diagnostics for thermodynamics
+  CS%id_tsnk_i = register_diag_field('ice_model', 'sidmassmelttop', diag%axesT1, Time, &
                'Sea-Ice Mass Change Through Surface Melting', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_standard_name='tendency_of_sea_ice_amount_due_to_surface_melting')
-  CS%id_bsrc_i = register_diag_field('ice_model','sidmassgrowthbot',diag%axesT1, Time, &
+  CS%id_bsrc_i = register_diag_field('ice_model', 'sidmassgrowthbot', diag%axesT1, Time, &
                'Sea-Ice Mass Change Through Basal Growth', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_standard_name='tendency_of_sea_ice_amount_due_to_congelation_ice_accumulation')
-  CS%id_net_i = register_diag_field('ice_model','sidmassth',diag%axesT1, Time, &
+  CS%id_net_i = register_diag_field('ice_model', 'sidmassth', diag%axesT1, Time, &
                'Sea-Ice Mass Change from Thermodynamics', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_standard_name='tendency_of_sea_ice_amount_due_to_sea_ice_thermodynamics')
-  CS%id_net_s = register_diag_field('ice_model','sisndmassmelt', diag%axesT1, Time, &
+  CS%id_net_s = register_diag_field('ice_model', 'sisndmassmelt', diag%axesT1, Time, &
                'Snow Mass Rate of Change Through Melt', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_standard_name='surface_snow_melt_flux')
-  CS%id_net_c = register_diag_field('ice_model','sidconcth', diag%axesT1, Time, &
+  CS%id_net_c = register_diag_field('ice_model', 'sidconcth', diag%axesT1, Time, &
                'Sea-Ice Area Fraction Tendency Due to Thermodynamics', &
                units='s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_standard_name='tendency_of_sea_ice_area_fraction_due_to_thermodynamics')
-  CS%id_sn2ic = register_diag_field('ice_model','SN2IC', diag%axesT1,Time, &
+  CS%id_sn2ic = register_diag_field('ice_model', 'SN2IC', diag%axesT1, Time, &
                'Sea-Ice Mass Change Through Snow-to-Ice Conversion', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_field_name='sidmassgrowthsi', &
                cmor_standard_name='tendency_of_sea_ice_amount_due_to_conversion_of_snow_to_sea_ice', &
                cmor_long_name='Sea-Ice Mass Change Through Snow-to-Ice Conversion')
-  CS%id_sn2ic_s = register_diag_field('ice_model','sisndmasssi', diag%axesT1,Time, &
+  CS%id_sn2ic_s = register_diag_field('ice_model', 'sisndmasssi', diag%axesT1, Time, &
                'Snow Mass Rate of Change Through Snow-to-Ice Conversion', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s, &
                cmor_standard_name='tendency_of_surface_snow_amount_due_to_conversion_of_snow_to_sea_ice', &
                cmor_long_name='Snow Mass Change Through Snow-to-Ice Conversion')
-  CS%id_net_melt = register_diag_field('ice_model','net_melt' ,diag%axesT1, Time, &
+  CS%id_net_melt = register_diag_field('ice_model', 'net_melt', diag%axesT1, Time, &
                'net mass flux from ice & snow to ocean due to melting & freezing', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
-  CS%id_CMOR_melt = register_diag_field('ice_model','fsitherm' ,diag%axesT1, Time, &
+  CS%id_CMOR_melt = register_diag_field('ice_model', 'fsitherm', diag%axesT1, Time, &
                'water_flux_into_sea_water_due_to_sea_ice_thermodynamics', &
                units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
 
@@ -1812,7 +1820,7 @@ subroutine SIS_slow_thermo_init(Time, G, US, IG, param_file, diag, CS, tracer_fl
                  'Ice Limit heat flux', units='W m-2', conversion=US%QRZ_T_to_W_m2)
   endif
   if (CS%nudge_sea_ice) then
-    CS%id_fwnudge  = register_diag_field('ice_model','FW_NUDGE' ,diag%axesT1, Time, &
+    CS%id_fwnudge  = register_diag_field('ice_model', 'FW_NUDGE', diag%axesT1, Time, &
                'nudging freshwater flux', units='kg m-2 s-1', conversion=US%RZ_T_to_kg_m2s)
   endif
 
@@ -1845,7 +1853,7 @@ end subroutine SIS_slow_thermo_set_ptrs
 
 !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~!
 !> SIS_slow_thermo_end deallocates any memory associated with this module.
-subroutine SIS_slow_thermo_end (CS)
+subroutine SIS_slow_thermo_end(CS)
   type(slow_thermo_CS), pointer :: CS   !< The control structure for the SIS_slow_thermo module
                                         !! that is deallocated here
 

@@ -140,9 +140,10 @@ subroutine advect_tracer(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG, CS) 
     uhr             ! The remaining zonal mass flux [R Z L2 ~> kg].
   real, dimension(SZI_(G),SZJB_(G),SZCAT_(IG)) :: &
     vhr             ! The remaining meridional mass fluxes [R Z L2 ~> kg].
-  real :: uh_neglect(SZIB_(G),SZJ_(G)) ! uh_neglect and vh_neglect are the
-  real :: vh_neglect(SZI_(G),SZJB_(G)) ! magnitude of remaining transports that
-                                ! can be simply discarded [R Z L2 ~> kg].
+  real :: uh_neglect(SZIB_(G),SZJ_(G)) ! The magnitude of remaining zonal transports that
+                                       ! can be simply discarded [R Z L2 ~> kg].
+  real :: vh_neglect(SZI_(G),SZJB_(G)) ! The magnitude of remaining meridional transports that
+                                       ! can be simply discarded [R Z L2 ~> kg].
 
   real :: landvolfill         ! An arbitrary? nonzero cell mass [R Z L2 ~> kg].
   real :: Idt                 ! 1/dt [T-1 ~> s-1].
@@ -170,12 +171,12 @@ subroutine advect_tracer(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG, CS) 
        "SIS_tracer_advect_init must be called before advect_tracer.")
   if (ntr==0) return
 
-  x_first = (MOD(G%first_direction,2) == 0)
+  x_first = (MOD(G%first_direction, 2) == 0)
 
   Idt = 1.0/dt
 
   nL_max = 0
-  do m=1,ntr ; nL_max = max(Tr(m)%nL,nL_max) ; enddo
+  do m=1,ntr ; nL_max = max(Tr(m)%nL, nL_max) ; enddo
 
   max_iter = 3
   if (CS%dt > 0.0) max_iter = 2*INT(CEILING(dt/CS%dt)) + 1
@@ -193,7 +194,7 @@ subroutine advect_tracer(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG, CS) 
 !$OMP                               h_neglect,vh_neglect,ntr,Tr,domore_u,domore_v)
 !$OMP do
   do k=1,ncat
-    domore_k(k)=1
+    domore_k(k) = 1
     ! Put the remaining (total) mass fluxes into uhr and vhr.
     do j=js,je ; do I=is-1,ie ; uhr(I,j,k) = dt*uhtr(I,j,k) ; enddo ; enddo
     do J=js-1,je ; do i=is,ie ; vhr(i,J,k) = dt*vhtr(i,J,k) ; enddo ; enddo
@@ -201,7 +202,7 @@ subroutine advect_tracer(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG, CS) 
     ! category is now dramatically thinner than it was previously, add a tiny
     ! bit of extra mass to avoid nonsensical tracer concentrations.  This will
     ! lead rarely to a very slight non-conservation of tracers, but not mass.
-    do j=js,je; do i=is,ie
+    do j=js,je ; do i=is,ie
       hprev(i,j,k) = G%areaT(i,j) * (h_prev(i,j,k) + &
                        max(0.0, 1.0e-13*h_prev(i,j,k) - h_end(i,j,k)))
       if (h_end(i,j,k) - h_prev(i,j,k) + ((uhr(I,j,k) - uhr(I-1,j,k)) + &
@@ -216,12 +217,12 @@ subroutine advect_tracer(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG, CS) 
 !$OMP end do nowait
 !$OMP do
   do j=jsd,jed ; do I=isd,ied-1
-    uh_neglect(I,j) = h_neglect*MIN(G%areaT(i,j),G%areaT(i+1,j))
+    uh_neglect(I,j) = h_neglect*MIN(G%areaT(i,j), G%areaT(i+1,j))
   enddo ; enddo
 !$OMP end do nowait
 !$OMP do
   do J=jsd,jed-1 ; do i=isd,ied
-    vh_neglect(i,J) = h_neglect*MIN(G%areaT(i,j),G%areaT(i,j+1))
+    vh_neglect(i,J) = h_neglect*MIN(G%areaT(i,j), G%areaT(i,j+1))
   enddo ; enddo
 !$OMP end do nowait
 !$OMP do
@@ -268,7 +269,7 @@ subroutine advect_tracer(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG, CS) 
       call pass_var(hprev, G%Domain)
       call cpu_clock_end(id_clock_pass)
 
-      nsten_halo = min(is-isd,ied-ie,js-jsd,jed-je)/stencil
+      nsten_halo = min(is-isd, ied-ie, js-jsd, jed-je) / stencil
       isv = is-nsten_halo*stencil ; jsv = js-nsten_halo*stencil
       iev = ie+nsten_halo*stencil ; jev = je+nsten_halo*stencil
       ! Reevaluate domore_u & domore_v unless the valid range is the same size as
@@ -278,12 +279,12 @@ subroutine advect_tracer(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG, CS) 
 !$OMP                                  domore_u,uhr,vhr,domore_v)
         do k=1,ncat ; if (domore_k(k) > 0) then
           do j=jsv,jev ; if (.not.domore_u(j,k)) then
-            do i=isv+stencil-1,iev-stencil; if (uhr(I,j,k) /= 0.0) then
+            do i=isv+stencil-1,iev-stencil ; if (uhr(I,j,k) /= 0.0) then
               domore_u(j,k) = .true. ; exit
             endif ; enddo ! i-loop
           endif ; enddo
           do J=jsv+stencil-1,jev-stencil ; if (.not.domore_v(J,k)) then
-            do i=isv+stencil,iev-stencil; if (vhr(i,J,k) /= 0.0) then
+            do i=isv+stencil,iev-stencil ; if (vhr(i,J,k) /= 0.0) then
               domore_v(J,k) = .true. ; exit
             endif ; enddo ! i-loop
           endif ; enddo
@@ -363,7 +364,8 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
   type(SIS_hor_grid_type),     intent(inout) :: G     !< The horizontal grid type
   type(ice_grid_type),         intent(in)    :: IG    !< The sea-ice specific grid type
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), &
-                               intent(inout) :: scalar !< Scalar tracer field to be advected, in arbitrary units [Conc]
+                               intent(inout) :: scalar !< Scalar tracer field to be advected,
+                                                      !! in arbitrary units [CU ~> conc]
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), &
                                intent(in)    :: h_prev !< Category thickness times fractional
                                                       !! coverage before advection [R Z ~> kg m-2].
@@ -388,9 +390,10 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
     uhr             ! The remaining zonal mass flux [R Z L2 ~> kg].
   real, dimension(SZI_(G),SZJB_(G),SZCAT_(IG)) :: &
     vhr             ! The remaining meridional mass fluxes [R Z L2 ~> kg].
-  real :: uh_neglect(SZIB_(G),SZJ_(G)) ! uh_neglect and vh_neglect are the
-  real :: vh_neglect(SZI_(G),SZJB_(G)) ! magnitude of remaining transports that
-                                ! can be simply discarded [R Z L2 ~> kg].
+  real :: uh_neglect(SZIB_(G),SZJ_(G)) ! The magnitude of remaining zonal transports that
+                                       ! can be simply discarded [R Z L2 ~> kg].
+  real :: vh_neglect(SZI_(G),SZJB_(G)) ! The magnitude of remaining meridional transports that
+                                       ! can be simply discarded [R Z L2 ~> kg].
 
   real :: landvolfill   ! An arbitrary? nonzero cell mass [R Z L2 ~> kg].
   real :: Idt           ! 1/dt [T-1 ~> s-1].
@@ -402,9 +405,9 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
   logical :: x_first    ! If true, advect in the x-direction first.
   integer :: max_iter   ! The maximum number of iterations in each layer.
 
-  real, dimension(SZIB_(G),SZJ_(G)) :: flux_U2d_x  ! x-direction tracer fluxes [Conc kg]
-  real, dimension(SZI_(G),SZJB_(G)) :: flux_U2d_y  ! y-direction tracer fluxes [Conc kg]
-  real    :: tr_up      ! Upwind tracer concentrations [Conc].
+  real, dimension(SZIB_(G),SZJ_(G)) :: flux_U2d_x  ! x-direction tracer fluxes [CU R Z L2 ~> conc kg]
+  real, dimension(SZI_(G),SZJB_(G)) :: flux_U2d_y  ! y-direction tracer fluxes [CU R Z L2 ~> conc kg]
+  real    :: tr_up      ! Upwind tracer concentrations [CU ~> conc].
   real    :: vol_end    ! Cell mass at the end of a step [R Z L2 ~> kg]
   real    :: Ivol_end   ! Inverse of the cell mass at the end of a step [R-1 Z-1 L-2 ~> kg-1]
 
@@ -449,7 +452,7 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
       enddo ; enddo
     enddo
   else
-    x_first = (MOD(G%first_direction,2) == 0)
+    x_first = (MOD(G%first_direction, 2) == 0)
 
     Idt = 1.0/dt
 
@@ -475,7 +478,7 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
 !$OMP                               h_neglect,vh_neglect,domore_u,domore_v)
 !$OMP do
     do k=1,ncat
-      domore_k(k)=1
+      domore_k(k) = 1
 
       ! Put the remaining (total) mass fluxes into uhr and vhr.
       do j=js,je ; do I=is-1,ie ; uhr(I,j,k) = dt*uhtr(I,j,k) ; enddo ; enddo
@@ -499,12 +502,12 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
 !$OMP end do nowait
 !$OMP do
     do j=jsd,jed ; do I=isd,ied-1
-      uh_neglect(I,j) = h_neglect*MIN(G%areaT(i,j),G%areaT(i+1,j))
+      uh_neglect(I,j) = h_neglect*MIN(G%areaT(i,j), G%areaT(i+1,j))
     enddo ; enddo
 !$OMP end do nowait
 !$OMP do
     do J=jsd,jed-1 ; do i=isd,ied
-      vh_neglect(i,J) = h_neglect*MIN(G%areaT(i,j),G%areaT(i,j+1))
+      vh_neglect(i,J) = h_neglect*MIN(G%areaT(i,j), G%areaT(i,j+1))
     enddo ; enddo
 !$OMP end parallel
 
@@ -519,7 +522,7 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
         call pass_var(hprev, G%Domain)
         call cpu_clock_end(id_clock_pass)
 
-        nsten_halo = min(is-isd,ied-ie,js-jsd,jed-je)/stencil
+        nsten_halo = min(is-isd, ied-ie, js-jsd, jed-je) / stencil
         isv = is-nsten_halo*stencil ; jsv = js-nsten_halo*stencil
         iev = ie+nsten_halo*stencil ; jev = je+nsten_halo*stencil
         ! Reevaluate domore_u & domore_v unless the valid range is the same size as
@@ -529,12 +532,12 @@ subroutine advect_scalar(scalar, h_prev, h_end, uhtr, vhtr, dt, G, US, IG, CS) !
 !$OMP                                  stencil,uhr,vhr)
           do k=1,ncat ; if (domore_k(k) > 0) then
             do j=jsv,jev ; if (.not.domore_u(j,k)) then
-              do i=isv+stencil-1,iev-stencil; if (uhr(I,j,k) /= 0.0) then
+              do i=isv+stencil-1,iev-stencil ; if (uhr(I,j,k) /= 0.0) then
                 domore_u(j,k) = .true. ; exit
               endif ; enddo ! i-loop
             endif ; enddo
             do J=jsv+stencil-1,jev-stencil ; if (.not.domore_v(J,k)) then
-              do i=isv+stencil,iev-stencil; if (vhr(i,J,k) /= 0.0) then
+              do i=isv+stencil,iev-stencil ; if (vhr(i,J,k) /= 0.0) then
                 domore_v(J,k) = .true. ; exit
               endif ; enddo ! i-loop
             endif ; enddo
@@ -617,7 +620,8 @@ subroutine advect_scalar_x(scalar, hprev, uhr, uh_neglect, domore_u, Idt, is, ie
   type(SIS_hor_grid_type),     intent(inout) :: G     !< The horizontal grid type
   type(ice_grid_type),         intent(in)    :: IG    !< The sea-ice specific grid type
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), &
-                               intent(inout) :: scalar !< Scalar tracer field to be advected, in arbitrary units [Conc]
+                               intent(inout) :: scalar !< Scalar tracer field to be advected,
+                                                      !!in arbitrary units [CU ~> conc]
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), &
                                intent(inout) :: hprev !< Cell-area integrated category mass before this
                                                       !! step of advection [R Z L2 ~> kg].
@@ -650,15 +654,15 @@ subroutine advect_scalar_x(scalar, hprev, uhr, uh_neglect, domore_u, Idt, is, ie
 
   ! Local variables
   real, dimension(SZI_(G)) :: &
-    slope_x         ! The concentration slope per grid point [Conc].
+    slope_x         ! The concentration slope per grid point [CU ~> conc].
   real, dimension(SZIB_(G)) :: &
     Tr_x            ! The tracer concentration averaged over the water flux
-                    ! across a zonal boundary [Conc].
+                    ! across a zonal boundary [CU ~> conc].
   real, dimension(SZIB_(G),SZJ_(G)) :: &
     mass_mask       ! A multiplicative mask at velocity points that is 1 if
-                    ! both neighboring cells have any mass, and 0 otherwise.
+                    ! both neighboring cells have any mass, and 0 otherwise [nondim].
   real :: maxslope  ! The maximum concentration slope per grid point consistent
-                    ! with monotonicity [Conc].
+                    ! with monotonicity [CU ~> conc].
   real :: hup, hlos ! hup is the upwind mass, hlos is the part of that mass
                     ! that might be lost due to advection out the other side of
                     ! the grid box, both [R Z L2 ~> kg].
@@ -814,15 +818,15 @@ subroutine advect_x(Tr, hprev, uhr, uh_neglect, domore_u, ntr, nL_max, Idt, is, 
 
   ! Local variables
   real, dimension(SZI_(G),nL_max,ntr) :: &
-    slope_x         ! The concentration slope per grid point [Conc].
+    slope_x         ! The concentration slope per grid point [CU ~> conc].
   real, dimension(SZIB_(G),nL_max,ntr) :: &
     Tr_x            ! The tracer concentration averaged over the water flux
-                    ! across a zonal boundary [Conc].
+                    ! across a zonal boundary [CU ~> conc].
   real, dimension(SZIB_(G),SZJ_(G)) :: &
     mass_mask       ! A multiplicative mask at velocity points that is 1 if
-                    ! both neighboring cells have any mass, and 0 otherwise.
+                    ! both neighboring cells have any mass, and 0 otherwise [nondim].
   real :: maxslope  ! The maximum concentration slope per grid point consistent
-                    ! with monotonicity [Conc].
+                    ! with monotonicity [CU ~> conc].
   real :: hup, hlos ! hup is the upwind mass, hlos is the part of that mass
                     ! that might be lost due to advection out the other side of
                     ! the grid box, both [R Z L2 ~> kg].
@@ -996,10 +1000,10 @@ subroutine kernel_uhh_CFL_x(G, is, ie, j, hprev, uhr, uhh, CFL, domore_u, h_negl
       domore_u = .true.
     elseif (uhr(I,j) < 0.0) then
       hup = hprev(i+1,j)
-      hlos = MAX(0.0,uhr(I+1,j))
+      hlos = MAX(0.0, uhr(I+1,j))
       if (((hup + uhr(I,j) - hlos) < 0.0) .and. &
           ((0.5*hup + uhr(I,j)) < 0.0)) then
-        uhh(I) = MIN(-0.5*hup,-hup+hlos,0.0)
+        uhh(I) = MIN(-0.5*hup, -hup+hlos, 0.0)
         domore_u = .true.
       else
         uhh(I) = uhr(I,j)
@@ -1013,10 +1017,10 @@ subroutine kernel_uhh_CFL_x(G, is, ie, j, hprev, uhr, uhh, CFL, domore_u, h_negl
       endif
     else
       hup = hprev(i,j)
-      hlos = MAX(0.0,-uhr(I-1,j))
+      hlos = MAX(0.0, -uhr(I-1,j))
       if (((hup - uhr(I,j) - hlos) < 0.0) .and. &
           ((0.5*hup - uhr(I,j)) < 0.0)) then
-        uhh(I) = MAX(0.5*hup,hup-hlos,0.0)
+        uhh(I) = MAX(0.5*hup, hup-hlos, 0.0)
         domore_u = .true.
       else
         uhh(I) = uhr(I,j)
@@ -1040,20 +1044,20 @@ subroutine kernel_PLM_slope_x(G, is, ie, j, scalar, uMask, slope_x)
   integer,                           intent(in)    :: ie  !< The ending tracer i-index to work on
   integer,                           intent(in)    :: j   !< The tracer j-index to work on
   real, dimension(SZI_(G),SZJ_(G)),  intent(in)    :: scalar !< The tracer concentration to advect,
-                                                          !! in arbitrary units [Conc]
+                                                          !! in arbitrary units [CU ~> conc]
   real, dimension(SZIB_(G),SZJ_(G)), intent(in)    :: uMask !< A multiplicative mask at u-points [nondim]
   real, dimension(SZI_(G)),          intent(inout) :: slope_x !< The x-slope in tracer concentration
-                                                          !! times the grid spacing [Conc].
+                                                          !! times the grid spacing [CU ~> conc].
 
   ! Local variables
-  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [Conc]
-  real :: dMx, dMn   ! Limited differences in tracer concentrations [Conc]
+  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [CU ~> conc]
+  real :: dMx, dMn   ! Limited differences in tracer concentrations [CU ~> conc]
   integer :: i
 
   do i = is, ie
     Tp = scalar(i+1,j) ; Tc = scalar(i,j) ; Tm = scalar(i-1,j)
     dMx = max( Tp, Tc, Tm ) - Tc
-    dMn= Tc - min( Tp, Tc, Tm )
+    dMn = Tc - min( Tp, Tc, Tm )
     slope_x(i) = uMask(I,j)*uMask(I-1,j) * &
         sign( min(0.5*abs(Tp-Tm), 2.0*dMx, 2.0*dMn), Tp-Tm )
   enddo
@@ -1066,18 +1070,18 @@ subroutine kernel_PPMH3_Tr_x(G, is, ie, j, scalar, uMask, uhh, CFL, Tr_x)
   integer,                           intent(in)    :: is  !< The starting tracer i-index to work on
   integer,                           intent(in)    :: ie  !< The ending tracer i-index to work on
   integer,                           intent(in)    :: j   !< The tracer j-index to work on
-  real, dimension(SZI_(G),SZJ_(G)),  intent(in)    :: scalar !< The tracer concentration to advect [Conc]
+  real, dimension(SZI_(G),SZJ_(G)),  intent(in)    :: scalar !< The tracer concentration to advect [CU ~> conc]
   real, dimension(SZIB_(G),SZJ_(G)), intent(in)    :: uMask !< A multiplicative mask at u-points [nondim]
   real, dimension(SZIB_(G)),         intent(in)    :: uhh !< The mass flux in this pass of
                                                           !! advection [R Z L2 ~> kg]
   real, dimension(SZIB_(G)),         intent(in)    :: CFL !< The CFL number for this phase of advection [nondim]
-  real, dimension(SZIB_(G)),         intent(inout) :: Tr_x !< The average tracer concentration in the flux [Conc]
+  real, dimension(SZIB_(G)),         intent(inout) :: Tr_x !< The average tracer concentration in the flux [CU ~> conc]
 
   ! Local variables
-  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [Conc]
-  real :: aL, aR, dA ! Left and right edge tracer concentrations and their difference [Conc]
-  real :: a6         ! A limited estimate of tracer concentration curvature [Conc]
-  real :: mA         ! Average of the left and right edge tracer concentrations [Conc]
+  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [CU ~> conc]
+  real :: aL, aR, dA ! Left and right edge tracer concentrations and their difference [CU ~> conc]
+  real :: a6         ! A limited estimate of tracer concentration curvature [CU ~> conc]
+  real :: mA         ! Average of the left and right edge tracer concentrations [CU ~> conc]
   integer :: i
 
   do I=is,ie
@@ -1085,22 +1089,22 @@ subroutine kernel_PPMH3_Tr_x(G, is, ie, j, scalar, uMask, uhh, CFL, Tr_x)
       ! Implementation of PPM-H3
       Tp = scalar(i+1,j) ; Tc = scalar(i,j) ; Tm = scalar(i-1,j)
       aL = ( 5.*Tc + ( 2.*Tm - Tp ) )/6. ! H3 estimate
-      aL = max( min(Tc,Tm), aL) ; aL = min( max(Tc,Tm), aL) ! Bound
+      aL = max( min(Tc, Tm), aL) ; aL = min( max(Tc, Tm), aL) ! Bound
       aR = ( 5.*Tc + ( 2.*Tp - Tm ) )/6. ! H3 estimate
-      aR = max( min(Tc,Tp), aR) ; aR = min( max(Tc,Tp), aR) ! Bound
+      aR = max( min(Tc, Tp), aR) ; aR = min( max(Tc, Tp), aR) ! Bound
       dA = aR - aL ; mA = 0.5*( aR + aL )
 
       ! These expressions are uglier than they might be, but they are less
       ! sensitive to underflow than the alternatives would be.
       if ((uMask(I,j)*uMask(I-1,j) == 0.0) .or. (Tp == Tc) .or. (Tc == Tm) .or. &
-          (sign(1.,Tp-Tc)*sign(1.,Tc-Tm) <= 0.)) then
+          (sign(1., Tp-Tc)*sign(1., Tc-Tm) <= 0.)) then
         aL = Tc ; aR = Tc ! PCM for local extrema and boundary cells
         a6 = 0.0 ! Curvature
-      elseif ( 6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( 6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aL = 3.*Tc - 2.*aR
         aL = Tc + 2.*(Tc - aR)
         a6 = 3.*(aR - Tc) ! Curvature
-      elseif ( -6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( -6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aR = 3.*Tc - 2.*aL
         aR = Tc + 2.*(Tc - aL)
         a6 = 3.*(aL - Tc) ! Curvature
@@ -1115,20 +1119,20 @@ subroutine kernel_PPMH3_Tr_x(G, is, ie, j, scalar, uMask, uhh, CFL, Tr_x)
       ! Implementation of PPM-H3
       Tp = scalar(i+2,j) ; Tc = scalar(i+1,j) ; Tm = scalar(i,j)
       aL = ( 5.*Tc + ( 2.*Tm - Tp ) )/6. ! H3 estimate
-      aL = max( min(Tc,Tm), aL) ; aL = min( max(Tc,Tm), aL) ! Bound
+      aL = max( min(Tc, Tm), aL) ; aL = min( max(Tc, Tm), aL) ! Bound
       aR = ( 5.*Tc + ( 2.*Tp - Tm ) )/6. ! H3 estimate
-      aR = max( min(Tc,Tp), aR) ; aR = min( max(Tc,Tp), aR) ! Bound
+      aR = max( min(Tc, Tp), aR) ; aR = min( max(Tc, Tp), aR) ! Bound
       dA = aR - aL ; mA = 0.5*( aR + aL )
 
       if ((uMask(I,j)*uMask(I+1,j) == 0.0) .or. (Tp == Tc) .or. (Tc == Tm) .or. &
-          (sign(1.,Tp-Tc)*sign(1.,Tc-Tm) <= 0.)) then
+          (sign(1., Tp-Tc)*sign(1., Tc-Tm) <= 0.)) then
         aL = Tc ; aR = Tc ! PCM for local extrema and boundary cells
         a6 = 0.0 ! Curvature
-      elseif ( 6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( 6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aL = 3.*Tc - 2.*aR
         aL = Tc + 2.*(Tc - aR)
         a6 = 3.*(aR - Tc) ! Curvature
-      elseif ( -6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( -6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aR = 3.*Tc - 2.*aL
         aR = Tc + 2.*(Tc - aL)
         a6 = 3.*(aL - Tc) ! Curvature
@@ -1151,7 +1155,7 @@ subroutine advect_scalar_y(scalar, hprev, vhr, vh_neglect, domore_v, Idt, is, ie
   type(SIS_hor_grid_type), intent(inout) :: G   !< The horizontal grid type
   type(ice_grid_type),     intent(in)    :: IG  !< The sea-ice specific grid type
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), &
-                           intent(inout) :: scalar !< The tracer concentration to advect [Conc]
+                           intent(inout) :: scalar !< The tracer concentration to advect [CU ~> conc]
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), &
                            intent(inout) :: hprev !< Cell-area integrated category mass before this
                                                 !! step of advection [R Z L2 ~> kg].
@@ -1184,17 +1188,17 @@ subroutine advect_scalar_y(scalar, hprev, vhr, vh_neglect, domore_v, Idt, is, ie
 
   ! Local variables
   real, dimension(SZI_(G),SZJ_(G)) :: &
-    slope_y         ! The concentration slope per grid point [Conc].
+    slope_y         ! The concentration slope per grid point [CU ~> conc].
   real, dimension(SZI_(G),SZJB_(G)) :: &
     Tr_y            ! The tracer concentration averaged over the water flux
-                    ! across a meridional boundary [Conc].
+                    ! across a meridional boundary [CU ~> conc].
   real, dimension(SZI_(G),SZJB_(G)) :: &
     mass_mask, &    ! A multiplicative mask at velocity points that is 1 if
-                    ! both neighboring cells have any mass, and 0 otherwise.
+                    ! both neighboring cells have any mass, and 0 otherwise [nondim].
     vhh             ! The meridional flux that occurs during the current
                     ! iteration [R Z L2 ~> kg].
   real :: maxslope  ! The maximum concentration slope per grid point consistent
-                    ! with monotonicity [Conc].
+                    ! with monotonicity [CU ~> conc].
   real :: hup, hlos ! hup is the upwind mass, hlos is the part of that mass
                     ! that might be lost due to advection out the other side of
                     ! the grid box, both [R Z L2 ~> kg].
@@ -1353,17 +1357,17 @@ subroutine advect_y(Tr, hprev, vhr, vh_neglect, domore_v, ntr, nL_max, Idt, is, 
 
   ! Local variables
   real, dimension(SZI_(G),SZJ_(G),nL_max,ntr) :: &
-    slope_y         ! The concentration slope per grid point [Conc].
+    slope_y         ! The concentration slope per grid point [CU ~> conc].
   real, dimension(SZI_(G),SZJB_(G),nL_max,ntr) :: &
     Tr_y            ! The tracer concentration averaged over the water flux
-                    ! across a meridional boundary [Conc].
+                    ! across a meridional boundary [CU ~> conc].
   real, dimension(SZI_(G),SZJB_(G)) :: &
     mass_mask, &    ! A multiplicative mask at velocity points that is 1 if
-                    ! both neighboring cells have any mass, and 0 otherwise.
+                    ! both neighboring cells have any mass, and 0 otherwise [nondim].
     vhh             ! The meridional flux that occurs during the current
                     ! iteration [R Z L2 ~> kg].
   real :: maxslope  ! The maximum concentration slope per grid point consistent
-                    ! with monotonicity [Conc].
+                    ! with monotonicity [CU ~> conc].
   real :: hup, hlos ! hup is the upwind mass, hlos is the part of that mass
                     ! that might be lost due to advection out the other side of
                     ! the grid box, both [R Z L2 ~> kg].
@@ -1555,10 +1559,10 @@ subroutine kernel_vhh_CFL_y(G, is, ie, J, hprev, vhr, vhh, CFL, domore_v, h_negl
       domore_v(J) = .true.
     elseif (vhr(i,J) < 0.0) then
       hup = hprev(i,j+1)
-      hlos = MAX(0.0,vhr(i,J+1))
+      hlos = MAX(0.0, vhr(i,J+1))
       if ((((hup - hlos) + vhr(i,J)) < 0.0) .and. &
           ((0.5*hup + vhr(i,J)) < 0.0)) then
-        vhh(i,J) = MIN(-0.5*hup,-hup+hlos,0.0)
+        vhh(i,J) = MIN(-0.5*hup, -hup+hlos, 0.0)
         domore_v(J) = .true.
       else
         vhh(i,J) = vhr(i,J)
@@ -1572,10 +1576,10 @@ subroutine kernel_vhh_CFL_y(G, is, ie, J, hprev, vhr, vhh, CFL, domore_v, h_negl
       endif
     else
       hup = hprev(i,j)
-      hlos = MAX(0.0,-vhr(i,J-1))
+      hlos = MAX(0.0, -vhr(i,J-1))
       if ((((hup - hlos) - vhr(i,J)) < 0.0) .and. &
           ((0.5*hup - vhr(i,J)) < 0.0)) then
-        vhh(i,J) = MAX(0.5*hup,hup-hlos,0.0)
+        vhh(i,J) = MAX(0.5*hup, hup-hlos, 0.0)
         domore_v(J) = .true.
       else
         vhh(i,J) = vhr(i,J)
@@ -1599,20 +1603,20 @@ subroutine kernel_PLM_slope_y(G, is, ie, j, scalar, vMask, slope_y)
   integer,                           intent(in)    :: ie  !< The ending tracer i-index to work on
   integer,                           intent(in)    :: j   !< The tracer j-index to work on
   real, dimension(SZI_(G),SZJ_(G)),  intent(in)    :: scalar !< The tracer concentration to advect,
-                                                          !! in arbitrary units [Conc]
+                                                          !! in arbitrary units [CU ~> conc]
   real, dimension(SZI_(G),SZJB_(G)), intent(in)    :: vMask !< A multiplicative mask at v-points [nondim]
   real, dimension(SZI_(G)),          intent(inout) :: slope_y !< The y-slope in tracer concentration
-                                                          !! times the grid spacing [Conc].
+                                                          !! times the grid spacing [CU ~> conc].
 
   ! Local variables
-  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [Conc]
-  real :: dMx, dMn   ! Limited differences in tracer concentrations [Conc]
+  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [CU ~> conc]
+  real :: dMx, dMn   ! Limited differences in tracer concentrations [CU ~> conc]
   integer :: i
 
   do i = is, ie
     Tp = scalar(i,j+1) ; Tc = scalar(i,j) ; Tm = scalar(i,j-1)
     dMx = max( Tp, Tc, Tm ) - Tc
-    dMn= Tc - min( Tp, Tc, Tm )
+    dMn = Tc - min( Tp, Tc, Tm )
     slope_y(i) = vMask(i,J)*vMask(i,J-1) * &
         sign( min(0.5*abs(Tp-Tm), 2.0*dMx, 2.0*dMn), Tp-Tm )
   enddo
@@ -1625,18 +1629,18 @@ subroutine kernel_PPMH3_Tr_y(G, is, ie, J, scalar, vMask, vhh, CFL, Tr_y)
   integer,                           intent(in)    :: is  !< The starting tracer i-index to work on
   integer,                           intent(in)    :: ie  !< The ending tracer i-index to work on
   integer,                           intent(in)    :: J   !< The j-index to work on
-  real, dimension(SZI_(G),SZJ_(G)),  intent(in)    :: scalar !< The tracer concentration to advect [Conc]
+  real, dimension(SZI_(G),SZJ_(G)),  intent(in)    :: scalar !< The tracer concentration to advect [CU ~> conc]
   real, dimension(SZI_(G),SZJB_(G)), intent(in)    :: vMask !< A multiplicative mask at v-points [nondim]
   real, dimension(SZI_(G),SZJB_(G)), intent(in)    :: vhh !< The mass flux in this pass of
                                                           !! advection [R Z L2 ~> kg].
   real, dimension(SZI_(G)),          intent(in)    :: CFL !< The CFL number for this phase of advection [nondim]
-  real, dimension(SZI_(G)),          intent(inout) :: Tr_y !< The average tracer concentration in the flux [Conc]
+  real, dimension(SZI_(G)),          intent(inout) :: Tr_y !< The average tracer concentration in the flux [CU ~> conc]
 
   ! Local variables
-  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [Conc]
-  real :: aL, aR, dA ! Left and right edge tracer concentrations and their difference [Conc]
-  real :: a6         ! A limited estimate of tracer concentration curvature [Conc]
-  real :: mA         ! Average of the left and right edge tracer concentrations [Conc]
+  real :: Tp, Tc, Tm ! Tracer concentrations in several adjacent points [CU ~> conc]
+  real :: aL, aR, dA ! Left and right edge tracer concentrations and their difference [CU ~> conc]
+  real :: a6         ! A limited estimate of tracer concentration curvature [CU ~> conc]
+  real :: mA         ! Average of the left and right edge tracer concentrations [CU ~> conc]
   integer :: i
 
   do i=is,ie
@@ -1644,22 +1648,22 @@ subroutine kernel_PPMH3_Tr_y(G, is, ie, J, scalar, vMask, vhh, CFL, Tr_y)
       ! Implementation of PPM-H3
       Tp = scalar(i,j+1) ; Tc = scalar(i,j) ; Tm = scalar(i,j-1)
       aL = ( 5.*Tc + ( 2.*Tm - Tp ) )/6. ! H3 estimate
-      aL = max( min(Tc,Tm), aL) ; aL = min( max(Tc,Tm), aL) ! Bound
+      aL = max( min(Tc, Tm), aL) ; aL = min( max(Tc, Tm), aL) ! Bound
       aR = ( 5.*Tc + ( 2.*Tp - Tm ) )/6. ! H3 estimate
-      aR = max( min(Tc,Tp), aR) ; aR = min( max(Tc,Tp), aR) ! Bound
+      aR = max( min(Tc, Tp), aR) ; aR = min( max(Tc, Tp), aR) ! Bound
       dA = aR - aL ; mA = 0.5*( aR + aL )
 
       ! These expressions are uglier than they might be, but they are less
       ! sensitive to underflow than the alternatives would be.
       if ((vMask(i,J)*vMask(i,J-1) == 0.0) .or. (Tp == Tc) .or. (Tc == Tm) .or. &
-          (sign(1.,Tp-Tc)*sign(1.,Tc-Tm) <= 0.)) then
+          (sign(1., Tp-Tc)*sign(1., Tc-Tm) <= 0.)) then
         aL = Tc ; aR = Tc ! PCM for local extrema and boundary cells
         a6 = 0.0 ! Curvature
-      elseif ( 6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( 6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aL = 3.*Tc - 2.*aR
         aL = Tc + 2.*(Tc - aR)
         a6 = 3.*(aR - Tc) ! Curvature
-      elseif ( -6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( -6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aR = 3.*Tc - 2.*aL
         aR = Tc + 2.*(Tc - aL)
         a6 = 3.*(aL - Tc) ! Curvature
@@ -1674,21 +1678,21 @@ subroutine kernel_PPMH3_Tr_y(G, is, ie, J, scalar, vMask, vhh, CFL, Tr_y)
       ! Implementation of PPM-H3
       Tp = scalar(i,j+2) ; Tc = scalar(i,j+1) ; Tm = scalar(i,j)
       aL = ( 5.*Tc + ( 2.*Tm - Tp ) )/6. ! H3 estimate
-      aL = max( min(Tc,Tm), aL) ; aL = min( max(Tc,Tm), aL) ! Bound
+      aL = max( min(Tc, Tm), aL) ; aL = min( max(Tc, Tm), aL) ! Bound
       aR = ( 5.*Tc + ( 2.*Tp - Tm ) )/6. ! H3 estimate
-      aR = max( min(Tc,Tp), aR) ; aR = min( max(Tc,Tp), aR) ! Bound
+      aR = max( min(Tc, Tp), aR) ; aR = min( max(Tc, Tp), aR) ! Bound
       dA = aR - aL ; mA = 0.5*( aR + aL )
       ! These expressions are uglier than they might be, but they are less
       ! sensitive to underflow than the alternatives would be.
       if ((vMask(i,J)*vMask(i,J+1) == 0.0) .or. (Tp == Tc) .or. (Tc == Tm) .or. &
-          (sign(1.,Tp-Tc)*sign(1.,Tc-Tm) <= 0.)) then
+          (sign(1., Tp-Tc)*sign(1., Tc-Tm) <= 0.)) then
         aL = Tc ; aR = Tc ! PCM for local extrema and boundary cells
         a6 = 0.0 ! Curvature
-      elseif ( 6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( 6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aL = 3.*Tc - 2.*aR
         aL = Tc + 2.*(Tc - aR)
         a6 = 3.*(aR - Tc) ! Curvature
-      elseif ( -6.*sign(1.,dA)*(Tc-mA) > abs(dA) ) then
+      elseif ( -6.*sign(1., dA)*(Tc-mA) > abs(dA) ) then
         ! aR = 3.*Tc - 2.*aL
         aR = Tc + 2.*(Tc - aL)
         a6 = 3.*(aL - Tc) ! Curvature
@@ -1727,9 +1731,9 @@ subroutine advect_upwind_2d(Tr, h_prev, h_end, uhtr, vhtr, ntr, dt, G, US, IG)
   type(unit_scale_type),       intent(in)    :: US    !< A structure with unit conversion factors
 
   ! Local variables
-  real, dimension(SZIB_(G),SZJ_(G)) :: flux_x  ! x-direction tracer fluxes [Conc R Z L2 ~> Conc kg]
-  real, dimension(SZI_(G),SZJB_(G)) :: flux_y  ! y-direction tracer fluxes [Conc R Z L2 ~> Conc kg]
-  real    :: tr_up  ! Upwind tracer concentrations [Conc].
+  real, dimension(SZIB_(G),SZJ_(G)) :: flux_x  ! x-direction tracer fluxes [CU R Z L2 ~> conc kg]
+  real, dimension(SZI_(G),SZJB_(G)) :: flux_y  ! y-direction tracer fluxes [CU R Z L2 ~> conc kg]
+  real    :: tr_up  ! Upwind tracer concentrations [CU ~> conc].
   real    :: Idt    ! The inverse of the time increment [T-1 ~> s-1]
   real    :: vol_end, Ivol_end  ! Cell mass at the end of a step [R Z L2 ~> kg] and its inverse.
   integer :: i, j, k, l, m, is, ie, js, je
@@ -1806,7 +1810,7 @@ subroutine advect_tracers_thicker(vol_start, vol_trans, G, IG, CS, &
 
   ! Local variables
   real, dimension(SZI_(G),SZCAT_(IG)) :: vol  ! The category mass at the start of a pass [R Z L2 ~> kg]
-  type(SIS_tracer_type), dimension(:), pointer :: Tr=>NULL()
+  type(SIS_tracer_type), dimension(:), pointer :: Tr => NULL()
   real :: Ivol_new  ! The inverse of the new category mass  [R-1 Z-1 L-2 ~> kg-1]
   integer :: i, k, m, n, ncat
 

@@ -39,14 +39,14 @@ use SIS2_ice_thm,      only : enth_from_TS, Temp_from_En_S, enthalpy_liquid, cal
 use SIS_optics,        only : VIS_DIR, VIS_DIF, NIR_DIR, NIR_DIF    ! debugging only, delete later
 use SIS_utils,         only : is_NaN
 
-implicit none; private
+implicit none ; private
 
 #include <SIS2_memory.h>
 
 public initialize_icerelax_file, apply_isponge, set_up_isponge_field, SIS_sponge_end
 
 !> A structure for creating arrays of pointers to 3D arrays
-type, public :: p3d; private
+type, public :: p3d ; private
   integer :: nz_data                             !< The number of vertical levels in the input field.
   integer :: num_tlevs                           !< The number of time records contained in the file
   real, dimension(:,:,:), pointer :: p => NULL() !< A pointer to a 3D array [various]
@@ -54,7 +54,7 @@ type, public :: p3d; private
 end type p3d
 
 !> A structure for creating arrays of pointers to 2D arrays
-type, public :: p2d; private
+type, public :: p2d ; private
   type(external_field) :: field !< Time interpolator field handle
   integer :: ncat_data          !< The number of sea ice categories
   integer :: num_tlevs          !< The number of time records contained in the file
@@ -322,8 +322,8 @@ subroutine set_up_isponge_field(filename, fieldname, Time, kdS, kdE, G, IG, US, 
   character(len=256) :: unit         !< The unit of the tracer field
   character(len=40)  :: mdl          !< This module name
 
-  long_name = rlxfld_name; if (present(rlx_long_name)) long_name = rlx_long_name
-  unit = 'none'; if (present(rlx_unit)) unit = rlx_unit
+  long_name = rlxfld_name ; if (present(rlx_long_name)) long_name = rlx_long_name
+  unit = 'none' ; if (present(rlx_unit)) unit = rlx_unit
 
   CatIce = IG%CatIce
   mdl = 'set_up_isponge_field'
@@ -331,7 +331,7 @@ subroutine set_up_isponge_field(filename, fieldname, Time, kdS, kdE, G, IG, US, 
   if (.not.associated(CS)) return
   ! initialize time interpolator module
   call time_interp_external_init()
-  isd = G%isd; ied = G%ied; jsd = G%jsd; jed = G%jed
+  isd = G%isd ; ied = G%ied ; jsd = G%jsd ; jed = G%jed
   CS%fldno = CS%fldno + 1
   write(mesg,'("set_up_isponge: fldno=",I0)') CS%fldno
   call SIS_mesg(mesg, verb_msg)
@@ -339,7 +339,7 @@ subroutine set_up_isponge_field(filename, fieldname, Time, kdS, kdE, G, IG, US, 
     write(mesg,'("Increase MAX_FIELDS_RLX_ to at least ",I3," in SIS_memory.h or decrease &
            &the number of fields to be damped in the call to &
            &initialize_sponge." )') CS%fldno
-    call SIS_error(FATAL,"set_up_isponge_field: "//mesg)
+    call SIS_error(FATAL, "set_up_isponge_field: "//mesg)
   endif
   ! get a unique time interp id for this field. Ice relax target fields are on-grid
   if (CS%spongeDataOngrid) then
@@ -347,7 +347,7 @@ subroutine set_up_isponge_field(filename, fieldname, Time, kdS, kdE, G, IG, US, 
     CS%Ref_val(CS%fldno)%field = init_external_field(filename, fieldname, MOM_domain=G%Domain, &
                verbose=.true.)
   else
-    call SIS_error(FATAL,"set_up_isponge_field: SIS2 relaxation fields on a not-native grid not implemented")
+    call SIS_error(FATAL, "set_up_isponge_field: SIS2 relaxation fields on a not-native grid not implemented")
   endif
   CS%Ref_val(CS%fldno)%name = rlxfld_name
   CS%Ref_val(CS%fldno)%long_name = long_name
@@ -360,15 +360,15 @@ subroutine set_up_isponge_field(filename, fieldname, Time, kdS, kdE, G, IG, US, 
 
   ! initializes the target profile array for this field
   ! for all columns which will be masked
-  select case(trim(rlxfld_name))
-    case('part_size')
+  select case (trim(rlxfld_name))
+    case ('part_size')
       allocate(CS%Ref_val(CS%fldno)%p(CS%num_col,0:CatIce), source=0.0)
-    case('mH_ice')
+    case ('mH_ice')
       allocate(CS%Ref_val(CS%fldno)%p(CS%num_col,CatIce), source=0.0)
     case default
       write(mesg,'(A," Unknown relaxation field: ",A," setting default pointer dimensions =",2(i5,1x))') &
            trim(mdl),trim(rlxfld_name),CS%num_col,CatIce
-      call SIS_error(WARNING,trim(mesg))
+      call SIS_error(WARNING, trim(mesg))
       allocate(CS%Ref_val(CS%fldno)%p(CS%num_col,CatIce), source=0.0)
   end select
   allocate(CS%Old_val(CS%fldno)%fld(CS%num_col,CatIce), source=0.0)
@@ -430,8 +430,8 @@ subroutine apply_isponge(dt_slow, CS, G, IG, IST, US, OSS, Time)
   isg = G%isg ; ieg = G%ieg ; jsg = G%jsg ; jeg = G%jeg
   nid  = G%ied - G%isd + 1
   njd  = G%jed - G%jsd + 1
-  isdG = G%isd_global; iedG = isdG + nid
-  jsdG = G%jsd_global; jedG = jsdG + njd
+  isdG = G%isd_global ; iedG = isdG + nid
+  jsdG = G%jsd_global ; jedG = jsdG + njd
 
   verbosity = MOM_get_verbosity()
 
@@ -504,7 +504,7 @@ subroutine apply_isponge(dt_slow, CS, G, IG, IST, US, OSS, Time)
     ! Remove all snow if ice conc or thickness = 0
     do k=1,IG%CatIce
       do m=1,CS%fldno
-        if (CS%var(m)%p(i,j,k) < 1.e-10) IST%mH_snow(i,j,k)=0.0
+        if (CS%var(m)%p(i,j,k) < 1.e-10) IST%mH_snow(i,j,k) = 0.0
       enddo
     enddo
   enddo
@@ -541,7 +541,7 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
   type(SIS_hor_grid_type), intent(in)  :: G        !< The horizontal grid type
   logical, optional,       intent(in)  :: scaled   !< true if input hice (m) converted to kg/m2 and scaled
                                                    !! default = .false. hice units: (m) = m3/m2 vol/m2
-  real, optional,          intent(in)  :: eps_err  !< error allowed for hice, cice after redistribution
+  real, optional,          intent(in)  :: eps_err  !< error allowed for hice after redistribution [m]
 
   ! local variables
   integer :: isd, ied, jsd, jed      !< Data domain indices
@@ -580,11 +580,12 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
 
   scaled_hice = .false.
   if (present(scaled)) scaled_hice = scaled
+  !### This is a hard-coded dimensional value, and would fail under dimensional rescaling.
   eps0 = 1.e-10  !< 0-checking
   if (present(eps_err)) eps0 = eps_err
 
   isd = G%isd ; ied = G%ied ; jsd = G%jsd ; jed = G%jed
-  isdG = G%isd_global;   jsdG = G%jsd_global
+  isdG = G%isd_global ; jsdG = G%jsd_global
   CatIce = IG%CatIce
 
   allocate(cice2d(isd:ied,jsd:jed), hice2d(isd:ied,jsd:jed))
@@ -592,18 +593,18 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
 
   hLim_vals(:) = IG%cat_thick_lim(:)  !< ice thkn cats are not scaled [m]
 
-  cice2d=0.0 ; hice2d=0.0
+  cice2d = 0.0 ; hice2d = 0.0
   do m=1,CS%fldno
     scale_cf = CS%Ref_val(m)%scale
     Iscale = 1.0
     if (abs(1.-scale_cf) > 1.e-10 .and. scale_cf > 0.) &
       Iscale = 1.0/scale_cf
     select case (trim(CS%var(m)%fld_name))
-      case('mH_ice')
+      case ('mH_ice')
         hice2d(:,:) = CS%Ref_orig(m)%fld(:,:)
         if (scaled_hice .and. abs(1.-scale_cf) > 1.e-10) &
             hice2d = CS%Ref_orig(m)%fld*Iscale  !< unscale input hice to original units (m) to find ice cat
-      case('part_size')
+      case ('part_size')
         cice2d = CS%Ref_orig(m)%fld             !< partial area (conc) is not scaled
     end select
   enddo
@@ -616,9 +617,9 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
       hice = 0.0 ; cice = 0.0
       do m=1,CS%fldno ; do k=1,CatIce
         select case (trim(CS%var(m)%fld_name))
-          case('mH_ice')
+          case ('mH_ice')
             CS%Ref_val(m)%p(col,k) = 0.0
-          case('part_size')
+          case ('part_size')
             CS%Ref_val(m)%p(col,k) = 0.0
             if (k == 1) CS%Ref_val(m)%p(col,0) = 1.0     !< open water partial area
         end select
@@ -644,16 +645,16 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
 
     ! Adjust min conc in cats for low partial areas
     rmm = 1./float(icat0)
-    if (cice < ck_min*float(icat0)) ck_min=cice*rmm
+    if (cice < ck_min*float(icat0)) ck_min = cice*rmm
 
     ! Check if there is enough ice for distribution:
     htot_min = sum(ck_min*hLim_vals(1:icat0))
     if (hice < htot_min .or. cice < (ck_min*icat0) .or. (hice*cice) < 1.e-10) then
       do m=1,CS%fldno ; do k=1,CatIce
         select case (trim(CS%var(m)%fld_name))
-          case('mH_ice')
+          case ('mH_ice')
             CS%Ref_val(m)%p(col,k) = 0.0
-          case('part_size')
+          case ('part_size')
             CS%Ref_val(m)%p(col,k) = 0.0
             if (k == 1) CS%Ref_val(m)%p(col,0) = 1.0  ! open water fraction size
         end select
@@ -690,9 +691,9 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
     ! Register fields into control structure:
     do m=1,CS%fldno ; do k=1,CatIce
       select case (trim(CS%var(m)%fld_name))
-        case('mH_ice')
+        case ('mH_ice')
           CS%Ref_val(m)%p(col,k) = hcat(k)*CS%Ref_val(m)%scale  !< scaled
-        case('part_size')
+        case ('part_size')
           CS%Ref_val(m)%p(col,k) = ccat(k)
       end select
     enddo ; enddo
@@ -700,7 +701,7 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
     ! Partial area of open water:
     do m=1,CS%fldno
       select case (trim(CS%var(m)%fld_name))
-        case('part_size')
+        case ('part_size')
           part_water = 1.0 - sum(CS%Ref_val(m)%p(col,1:CatIce))
           part_water = max(0.0, part_water)
           part_water = min(1.0, part_water)
@@ -712,7 +713,7 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
     hcat = 0.0 ; ccat = 0.0
     do m=1,CS%fldno ; do k=1,CatIce
       select case (trim(CS%var(m)%fld_name))
-        case('mH_ice')
+        case ('mH_ice')
           if (abs(1.-CS%Ref_val(m)%scale) > 1.e-10 .and. &
               CS%Ref_val(m)%scale > 0.) then
             Iscale = 1./CS%Ref_val(m)%scale
@@ -720,7 +721,7 @@ subroutine distribute_ice2cats(CS, IG, G, scaled, eps_err)
           else
             hcat(k) = CS%Ref_val(m)%p(col,k)
           endif
-        case('part_size')
+        case ('part_size')
           ccat(k) = CS%Ref_val(m)%p(col,k)
       end select
     enddo ; enddo
@@ -742,14 +743,15 @@ end subroutine distribute_ice2cats
 subroutine check_hcice(hcat, ccat, hice, cice, iG, jG, str)
   real, intent(in) :: hcat(:)                    !< Ice thicknesses by categories [m]
   real, intent(in) :: ccat(:)                    !< Ice concentrations by categories [nondim]
-  real, intent(in) :: hice                       !< Original aggregated ice volume per unit area [m3*m-2]
+  real, intent(in) :: hice                       !< Original aggregated ice volume per unit area [m]
   real, intent(in) :: cice                       !< Original aggregated ice concentration [nondim]
   character(len=*),  optional, intent(in) :: str !< A string for an error message
 
   ! Local variables
-  real    :: hice_tot, cice_tot  !< Aggregated ice volume [m3*m-2] derived from hcat and ccat
+  real    :: hice_tot            !< Aggregated ice volume per unit area [m] derived from hcat and ccat
+  real    :: cice_tot            !< Total ice concentration derived from ccat [nondim]
   logical :: err_hice, err_cice  !< Errors of the total ice volume and concentration
-  real    :: eps_err             !< Error tolerance margin
+  real    :: eps_err             !< Error tolerance margin for ice volume per unit area [m] and area [nondim]
   integer :: iG, jG              !< Global ice indices for warning message
   integer :: CatIce
   character(len=40) :: msg_info
@@ -761,8 +763,8 @@ subroutine check_hcice(hcat, ccat, hice, cice, iG, jG, str)
   call partial_area_total(ccat(1:CatIce), cice_tot)
   call ice_thkn_total(ccat(1:CatIce), hcat, hice_tot)
 
-  if (abs(hice_tot-hice) > eps_err) err_hice=.true.
-  if (abs(cice_tot-cice) > eps_err) err_cice=.true.
+  if (abs(hice_tot-hice) > eps_err) err_hice = .true.
+  if (abs(cice_tot-cice) > eps_err) err_cice = .true.
 
   ! Provide Error information
   msg_info = "check_hcice "
@@ -794,7 +796,7 @@ function find_icat(hice_k, hLim_vals) result (icat0)
   if (hice_k  >=  hLim_vals(CatIce)) then
     icat0 = CatIce
   elseif (hice_k  <  hLim_vals(1)) then
-    icat0=1
+    icat0 = 1
   else
     do k=1,CatIce
       if (hice_k  >=  hLim_vals(k) .and. hice_k  <  hLim_vals(k+1)) then
@@ -809,8 +811,8 @@ end function find_icat
 !> The subroutine computes aggregated partial area
 !! given a 1D array of cice(1:CatIce) partial areas by cats.
 subroutine partial_area_total(cice_cat, cice_tot)
-  real, intent(in)    :: cice_cat(:)   !< 1D array of partial areas by cats.
-  real, intent(inout) :: cice_tot      !< Aggregated ice partial area of the grid cell
+  real, intent(in)  :: cice_cat(:)   !< 1D array of partial areas by cats [nondim]
+  real, intent(out) :: cice_tot      !< Aggregated ice partial area of the grid cell [nondim]
 
   ! Local variable
   integer :: k
@@ -826,9 +828,9 @@ end subroutine partial_area_total
 !! which is also equal to the grid cell mean ice thickness,
 !! for 1D arrays of thiknesses and partial area by cats.
 subroutine ice_thkn_total(cice_cat, hice_cat, hice_tot)
-  real, intent(in)    :: cice_cat(:)  !< 1D array of partial areas by cats.
-  real, intent(in)    :: hice_cat(:)  !< 1D array of ice thickn. by cats.
-  real, intent(inout) :: hice_tot     !< Aggregated ice volume per unit area [m3*m-2]
+  real, intent(in)  :: cice_cat(:)  !< 1D array of partial areas by category [nondim]
+  real, intent(in)  :: hice_cat(:)  !< 1D array of ice thickness by category [m]
+  real, intent(out) :: hice_tot     !< Aggregated ice volume per unit area [m3*m-2]
 
   ! Local variables
   integer :: k

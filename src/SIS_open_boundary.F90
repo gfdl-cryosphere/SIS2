@@ -42,11 +42,11 @@ end type OBC_segment_data_type
 
 !> Tracer on OBC segment data structure, for putting into a segment tracer registry.
 type, public :: OBC_segment_tracer_type
-  real, allocatable          :: t(:,:,:)              !< tracer concentration array
-  real                       :: OBC_inflow_conc = 0.0 !< tracer concentration for generic inflows
+  real, allocatable          :: t(:,:,:)              !< tracer concentration array [CU ~> conc]
+  real                       :: OBC_inflow_conc = 0.0 !< tracer concentration for generic inflows [CU ~> conc]
   character(len=32)          :: name                  !< tracer name used for error messages
 ! type(tracer_type), pointer :: Tr => NULL()          !< metadata describing the tracer
-  real, allocatable          :: tres(:,:,:)           !< tracer reservoir array
+  real, allocatable          :: tres(:,:,:)           !< tracer reservoir array [CU L ~> conc m]
   logical                    :: is_initialized        !< reservoir values have been set when True
 end type OBC_segment_tracer_type
 
@@ -102,7 +102,7 @@ type, public :: OBC_segment_type
                                               !! OB segment [L T-1 ~> m s-1].
   real, allocatable :: normal_trans(:,:,:)    !< The layer transport normal to the OB
                                               !! segment [H L2 T-1 ~> m3 s-1].
-  type(segment_tracer_registry_type), pointer  :: tr_Reg=> NULL()!< A pointer to the tracer registry for the segment.
+  type(segment_tracer_registry_type), pointer :: tr_Reg => NULL() !< A pointer to the tracer registry for the segment.
   type(hor_index_type) :: HI !< Horizontal index ranges
   real :: Tr_InvLscale_out                                  !< An effective inverse length scale for restoring
                                                             !! the tracer concentration in a fictitious
@@ -684,7 +684,7 @@ subroutine setup_u_point_obc(OBC, G, US, segment_str, l_seg, PF, reentrant_y)
   ! This returns the global indices for the segment
   call parse_segment_str(G%ieg, G%jeg, segment_str, I_obc, Js_obc, Je_obc, action_str, reentrant_y)
 
-  call setup_segment_indices(G, OBC%segment(l_seg),I_obc,I_obc,Js_obc,Je_obc)
+  call setup_segment_indices(G, OBC%segment(l_seg), I_obc, I_obc, Js_obc, Je_obc)
 
   I_obc = I_obc - G%idg_offset ! Convert to local tile indices on this tile
   Js_obc = Js_obc - G%jdg_offset ! Convert to local tile indices on this tile
@@ -808,7 +808,7 @@ subroutine setup_v_point_obc(OBC, G, US, segment_str, l_seg, PF, reentrant_x)
   ! This returns the global indices for the segment
   call parse_segment_str(G%ieg, G%jeg, segment_str, J_obc, Is_obc, Ie_obc, action_str, reentrant_x)
 
-  call setup_segment_indices(G, OBC%segment(l_seg),Is_obc,Ie_obc,J_obc,J_obc)
+  call setup_segment_indices(G, OBC%segment(l_seg), Is_obc, Ie_obc, J_obc, J_obc)
   J_obc = J_obc - G%jdg_offset ! Convert to local tile indices on this tile
   Is_obc = Is_obc - G%idg_offset ! Convert to local tile indices on this tile
   Ie_obc = Ie_obc - G%idg_offset ! Convert to local tile indices on this tile
@@ -932,7 +932,7 @@ subroutine open_boundary_impose_land_mask(OBC, G, areaCu, areaCv, US)
     if (segment%is_E_or_W) then
       ! Sweep along u-segments and delete the OBC for blocked points.
       ! Also, mask all points outside.
-      I=segment%HI%IsdB
+      I = segment%HI%IsdB
       do j=segment%HI%jsd,segment%HI%jed
         if (G%mask2dCu(I,j) == 0) OBC%segnum_u(I,j) = 0 ! Same as OBC_NONE
         if (segment%direction == OBC_DIRECTION_W) then
@@ -950,7 +950,7 @@ subroutine open_boundary_impose_land_mask(OBC, G, areaCu, areaCv, US)
       enddo
     else
       ! Sweep along v-segments and delete the OBC for blocked points.
-      J=segment%HI%JsdB
+      J = segment%HI%JsdB
       do i=segment%HI%isd,segment%HI%ied
         if (G%mask2dCv(i,J) == 0) OBC%segnum_v(i,J) = 0 ! Same as OBC_NONE
         if (segment%direction == OBC_DIRECTION_S) then
@@ -970,11 +970,11 @@ subroutine open_boundary_impose_land_mask(OBC, G, areaCu, areaCv, US)
   enddo
 
   do n=1,OBC%number_of_segments
-    segment=>OBC%segment(n)
+    segment => OBC%segment(n)
     if (.not. segment%on_pe .or. .not. segment%specified) cycle
     if (segment%is_E_or_W) then
       ! Sweep along u-segments and for %specified BC points reset the u-point area which was masked out
-      I=segment%HI%IsdB
+      I = segment%HI%IsdB
       do j=segment%HI%jsd,segment%HI%jed
         if (segment%direction == OBC_DIRECTION_E) then
           areaCu(I,j) = G%areaT(i,j)   ! Both of these are in [L2 ~> m2]
@@ -984,7 +984,7 @@ subroutine open_boundary_impose_land_mask(OBC, G, areaCu, areaCv, US)
       enddo
     else
       ! Sweep along v-segments and for %specified BC points reset the v-point area which was masked out
-      J=segment%HI%JsdB
+      J = segment%HI%JsdB
       do i=segment%HI%isd,segment%HI%ied
         if (segment%direction == OBC_DIRECTION_S) then
           areaCv(i,J) = G%areaT(i,j+1) ! Both of these are in [L2 ~> m2]
@@ -1004,15 +1004,15 @@ subroutine open_boundary_impose_land_mask(OBC, G, areaCu, areaCv, US)
   any_U = .false.
   any_V = .false.
   do n=1,OBC%number_of_segments
-    segment=>OBC%segment(n)
+    segment => OBC%segment(n)
     if (.not. segment%on_pe) cycle
     if (segment%is_E_or_W) then
-      I=segment%HI%IsdB
+      I = segment%HI%IsdB
       do j=segment%HI%jsd,segment%HI%jed
         if (OBC%segnum_u(I,j) /= 0) any_U = .true.
       enddo
     else
-      J=segment%HI%JsdB
+      J = segment%HI%JsdB
       do i=segment%HI%isd,segment%HI%ied
         if (OBC%segnum_v(i,J) /= 0) any_V = .true.
       enddo
@@ -1125,7 +1125,7 @@ subroutine mask_outside_OBCs(G, US, param_file, OBC)
       fatal_error = .True.
       write(mesg,'("SIS_open_boundary: problem with OBC segments specification at ",I5,",",I5," during\n", &
           "the masking of the outside grid points.")') i, j
-      call MOM_error(WARNING,"SIS mask_outside_OBCs: "//mesg, all_print=.true.)
+      call MOM_error(WARNING, "SIS mask_outside_OBCs: "//mesg, all_print=.true.)
     endif
     if (color(i,j) == cout) G%bathyT(i,j) = min_depth
   enddo ; enddo

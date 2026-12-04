@@ -60,46 +60,46 @@ module ice_shortwave_dEdd
                             int_kind  = selected_int_kind(6), & !< Specification for the precision of integers
                             dbl_kind  = selected_real_kind(13)  !< Specification for the precision of doubles
 
-      integer (kind=int_kind), parameter :: &
+      integer(kind=int_kind), parameter :: &
         ncat      =   5, & !< number of categories
         nilyr     =   4, & !< number of ice layers per category
         nslyr     =   1    !< number of snow layers per category
 
-      real (kind=dbl_kind), parameter :: &
-         awtvdr = 0.00318_dbl_kind, & !< visible, direct band weight for history and diagnostics
-         awtidr = 0.00182_dbl_kind, & !< near IR, direct band weight for history and diagnostics
-         awtvdf = 0.63282_dbl_kind, & !< visible, diffuse band weight for history and diagnostics
-         awtidf = 0.36218_dbl_kind    !< near IR, diffuse band weight for history and diagnostics
+      real(kind=dbl_kind), parameter :: &
+         awtvdr = 0.00318_dbl_kind, & !< visible, direct band weight for history and diagnostics [nondim]
+         awtidr = 0.00182_dbl_kind, & !< near IR, direct band weight for history and diagnostics [nondim]
+         awtvdf = 0.63282_dbl_kind, & !< visible, diffuse band weight for history and diagnostics [nondim]
+         awtidf = 0.36218_dbl_kind    !< near IR, diffuse band weight for history and diagnostics [nondim]
 
-      real (kind=dbl_kind), parameter :: &
+      real(kind=dbl_kind), parameter :: &
          Timelt    = 0.0_dbl_kind,& !<  melting temperature, ice top surface [degC]
          rhos      = 330.0_dbl_kind !< density of snow [kg m-3]
 
 
-      real (kind=dbl_kind), parameter :: &
-        c0   = 0.0_dbl_kind, & !< A dbl_kind version of 0.0
-        c1   = 1.0_dbl_kind, & !< A dbl_kind version of 1.0
-        c1p5 = 1.5_dbl_kind, & !< A dbl_kind version of 1.5
-        c2   = 2.0_dbl_kind, & !< A dbl_kind version of 2.0
-        c3   = 3.0_dbl_kind, & !< A dbl_kind version of 3.0
-        c4   = 4.0_dbl_kind, & !< A dbl_kind version of 4.0
-        c10  = 10.0_dbl_kind, & !< A dbl_kind version of 10.0
-        p01  = 0.01_dbl_kind, & !< A dbl_kind version of 0.01
-        p5   = 0.5_dbl_kind, &  !< A dbl_kind version of 0.5
-        p75  = 0.75_dbl_kind, & !< A dbl_kind version of 0.75
-        eps11  = 1.0e-11_dbl_kind, & !< A dbl_kind version of 1.0e-11
-        eps13  = 1.0e-13_dbl_kind, & !< A dbl_kind version of 1.0e-13
-        eps16  = 1.0e-16_dbl_kind, & !< A dbl_kind version of 1.0e-16
-        puny   = eps11               !< A very small value.
+      real(kind=dbl_kind), parameter :: &
+        c0   = 0.0_dbl_kind, & !< A dbl_kind version of 0.0 [nondim]
+        c1   = 1.0_dbl_kind, & !< A dbl_kind version of 1.0 [nondim]
+        c1p5 = 1.5_dbl_kind, & !< A dbl_kind version of 1.5 [nondim]
+        c2   = 2.0_dbl_kind, & !< A dbl_kind version of 2.0 [nondim]
+        c3   = 3.0_dbl_kind, & !< A dbl_kind version of 3.0 [nondim]
+        c4   = 4.0_dbl_kind, & !< A dbl_kind version of 4.0 [nondim]
+        c10  = 10.0_dbl_kind, & !< A dbl_kind version of 10.0 [nondim]
+        p01  = 0.01_dbl_kind, & !< A dbl_kind version of 0.01 [nondim]
+        p5   = 0.5_dbl_kind, &  !< A dbl_kind version of 0.5 [nondim]
+        p75  = 0.75_dbl_kind, & !< A dbl_kind version of 0.75 [nondim]
+        eps11  = 1.0e-11_dbl_kind, & !< A dbl_kind version of 1.0e-11 [nondim]
+        eps13  = 1.0e-13_dbl_kind, & !< A dbl_kind version of 1.0e-13 [nondim]
+        eps16  = 1.0e-16_dbl_kind, & !< A dbl_kind version of 1.0e-16 [nondim]
+        puny   = eps11               !< A very small value [various]
 
-      real (kind=dbl_kind) :: &
-         exp_min= exp(-c10)    !< The minimum exponential value
+      real(kind=dbl_kind) :: &
+         exp_min = exp(-c10)    !< The minimum exponential value [nondim]
 
       ! melt pond tuning parameters, set in namelist
-      real (kind=dbl_kind) :: &
-         R_ice, & !< sea ice tuning parameter; +1 > 1sig increase in albedo
-         R_pnd, & !< ponded ice tuning parameter; +1 > 1sig increase in albedo
-         R_snw    !< snow tuning parameter; +1 > ~.01 change in broadband albedo
+      real(kind=dbl_kind) :: &
+         R_ice, & !< sea ice tuning parameter; +1 > 1sig increase in albedo [nondim]
+         R_pnd, & !< ponded ice tuning parameter; +1 > 1sig increase in albedo [nondim]
+         R_snw    !< snow tuning parameter; +1 > ~.01 change in broadband albedo [nondim]
 
 
 
@@ -171,119 +171,119 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
 !
 ! !INPUT/OUTPUT PARAMETERS:
 !
-      integer (kind=int_kind), intent(in) :: nx_block    !< x-block dimension
-      integer (kind=int_kind), intent(in) :: ny_block    !< y-block dimension
-      integer (kind=int_kind), intent(in) :: icells      !< number of ice-covered grid cells
+      integer(kind=int_kind), intent(in) :: nx_block    !< x-block dimension
+      integer(kind=int_kind), intent(in) :: ny_block    !< y-block dimension
+      integer(kind=int_kind), intent(in) :: icells      !< number of ice-covered grid cells
 
-      integer (kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxi       !< compressed i-index for ice-covered cells
-      integer (kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxj       !< compressed j-index for ice-covered cells
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
         coszen      !< cosine of solar zenith angle [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        aice        !< concentration of ice
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        vice        !< volume of ice
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        vsno        !< volume of snow
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        fs          !< horizontal coverage of snow
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        aice        !< concentration of ice [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        vice        !< volume per unit area of ice [m]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        vsno        !< volume per unit area of snow [m]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        fs          !< horizontal fractional coverage of snow [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(in) :: &
         rhosnw      !< density in snow layer [kg m-3]
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(in) :: &
-        rsnw        !< grain radius in snow layer [m]
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(in) :: &
+        rsnw        !< grain radius in snow layer [micro-meters]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
         fp          !< pond fractional coverage (0 to 1) [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
         hp          !< pond depth [m]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swvdr       !< sw down, visible, direct  [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swvdf       !< sw down, visible, diffuse [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swidr       !< sw down, near IR, direct  [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swidf       !< sw down, near IR, diffuse [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swvdr       !< Fraction of sw down, visible, direct  [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swvdf       !< Fraction of sw down, visible, diffuse [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swidr       !< Fraction of sw down, near IR, direct  [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swidf       !< Fraction of sw down, near IR, diffuse [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
         alvdr       !< visible, direct, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
         alvdf       !< visible, diffuse, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
         alidr       !< near-ir, direct, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
         alidf       !< near-ir, diffuse, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
-        fswsfc      !< SW absorbed at snow/bare ice/pondedi ice surface [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
-        fswint      !< SW interior absorption (below surface, above ocean [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
-        fswthru     !< SW through snow/bare ice/ponded ice into ocean [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
+        fswsfc      !< Fraction of SW absorbed at snow/bare ice/ponded ice surface [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
+        fswint      !< Fraction of SW interior absorption (below surface, above ocean [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
+        fswthru     !< Fraction of SW through snow/bare ice/ponded ice into ocean [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(out) :: &
-        Sswabs      !< SW absorbed in snow layer [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(out) :: &
+        Sswabs      !< Fraction of SW absorbed in snow layer [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nilyr), intent(out) :: &
-        Iswabs      !< SW absorbed in ice layer [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nilyr), intent(out) :: &
+        Iswabs      !< Fraction of SW absorbed in ice layer [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(out) :: &
         albice      !< bare ice albedo, for history [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(out) :: &
         albsno      !< snow albedo, for history [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(out) :: &
         albpnd      !< pond albedo, for history [nondim]
 !
 !EOP
 !
 ! !LOCAL PARAMETERS:
 !
-      real (kind=dbl_kind),dimension (nx_block,ny_block) :: &
-         fnidr        ! fraction of direct to total down surface flux in nir
+      real(kind=dbl_kind), dimension(nx_block,ny_block) :: &
+         fnidr        ! fraction of direct to total down surface flux in nir [nondim]
 
-      real (kind=dbl_kind), dimension(nx_block,ny_block) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block) :: &
          hs       , & ! snow thickness (all snow layers) [m]
          hi       , & ! ice thickness (all sea ice layers) [m]
          fi           ! snow/bare ice fractional coverage (0 to 1) [nondim]
 
-      integer (kind=int_kind), dimension(nx_block,ny_block) :: &
+      integer(kind=int_kind), dimension(nx_block,ny_block) :: &
          srftyp       ! surface type over ice: (0=air, 1=snow, 2=pond)
 
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          i        , & ! longitude index
          j        , & ! latitude index
          ij       , & ! horizontal index, combines i and j loops
          k        , & ! level index
          icells_DE    ! number of cells in Delta-Eddington calculation
 
-      integer (kind=int_kind), dimension (nx_block*ny_block) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block) :: &
          indxi_DE , & !< compressed i-index for Delta-Eddington cells
          indxj_DE     !< compressed j-index for Delta-Eddington cells
 
-      real (kind=dbl_kind) :: &
-         hpmin    , & ! minimum allowed melt pond depth
-         hsmax    , & ! maximum snow depth below which Sswabs adjustment
-         hs_ssl   , & ! assumed snow surface scattering layer for Sswabs adj
-         frcadj       ! fractional Sswabs adjustment
+      real(kind=dbl_kind) :: &
+         hpmin    , & ! minimum allowed melt pond depth [m]
+         hsmax    , & ! maximum snow depth below which Sswabs adjustment [m]
+         hs_ssl   , & ! assumed snow surface scattering layer for Sswabs adj [m]
+         frcadj       ! fractional Sswabs adjustment [nondim]
       data hpmin  / .005_dbl_kind /
       data hs_ssl / .040_dbl_kind /
 
       ! for printing points
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          n            ! point number for prints
       logical :: &
          dbug         ! true/false flag
 
-      real (kind=dbl_kind) :: &
-               swdn  , & ! swvdr(i,j)+swvdf(i,j)+swidr(i,j)+swidf(i,j)
-               swab  , & ! fswsfc(i,j)+fswint(i,j)+fswthru(i,j)
-               swalb     ! (1.-swab/(swdn+.0001))
+      real(kind=dbl_kind) :: &
+               swdn  , & ! swvdr(i,j)+swvdf(i,j)+swidr(i,j)+swidf(i,j)  [nondim]
+               swab  , & ! fswsfc(i,j)+fswint(i,j)+fswthru(i,j)  [nondim]
+               swalb     ! (1.-swab/(swdn+.0001))  [nondim]
 
       ! for history
-      real (kind=dbl_kind), dimension (nx_block,ny_block) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block) :: &
          avdrl   , & ! visible, direct, albedo [nondim]
          avdfl   , & ! visible, diffuse, albedo [nondim]
          aidrl   , & ! near-ir, direct, albedo [nondim]
@@ -311,7 +311,7 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
          fswthru(i,j)  = c0
       ! compute fraction of nir down direct to total over all points:
          fnidr(i,j) = c0
-         if( swidr(i,j) + swidf(i,j) > puny ) then
+         if ( swidr(i,j) + swidf(i,j) > puny ) then
             fnidr(i,j) = swidr(i,j)/(swidr(i,j)+swidf(i,j))
          endif
          albice(i,j)    = c0
@@ -339,7 +339,7 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
             hi(i,j)  = vice(i,j) / aice(i,j)
             fi(i,j)  = c1 - fs(i,j) - fp(i,j)
             ! bare sea ice points
-            if(fi(i,j) > c0) then
+            if (fi(i,j) > c0) then
               icells_DE = icells_DE + 1
               indxi_DE(icells_DE) = i
               indxj_DE(icells_DE) = j
@@ -351,7 +351,7 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
 
       ! calculate bare sea ice
       call compute_dEdd0                                    &
-            (nx_block,ny_block,                            &
+            (nx_block, ny_block, &
              icells_DE, indxi_DE, indxj_DE, fnidr, coszen, &
              swvdr,     swvdf,    swidr,    swidf, srftyp, &
              hs,        rhosnw,   rsnw,     hi,    hp,     &
@@ -390,7 +390,7 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
             ! evaluate snow thickness
             hs(i,j)  = vsno(i,j) / aice(i,j)
             ! snow-covered sea ice points
-            if(fs(i,j) > c0) then
+            if (fs(i,j) > c0) then
               icells_DE = icells_DE + 1
               indxi_DE(icells_DE) = i
               indxj_DE(icells_DE) = j
@@ -402,7 +402,7 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
 
       ! calculate snow covered sea ice
       call compute_dEdd0                                    &
-            (nx_block,ny_block,                            &
+            (nx_block, ny_block, &
              icells_DE, indxi_DE, indxj_DE, fnidr, coszen, &
              swvdr,     swvdf,    swidr,    swidf, srftyp, &
              hs,        rhosnw,   rsnw,     hi,    hp,     &
@@ -441,7 +441,7 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
          if (aice(i,j) > puny .and. coszen(i,j) > puny) then
             hi(i,j)  = vice(i,j) / aice(i,j)
             ! if non-zero pond fraction and sufficient pond depth
-            if( fp(i,j) > puny .and. hp(i,j) > hpmin ) then
+            if ( fp(i,j) > puny .and. hp(i,j) > hpmin ) then
                icells_DE = icells_DE + 1
                indxi_DE(icells_DE) = i
                indxj_DE(icells_DE) = j
@@ -453,7 +453,7 @@ subroutine shortwave_dEdd0( nx_block, ny_block,   &
 
       ! calculate ponded ice
       call compute_dEdd0                                    &
-            (nx_block,ny_block,                            &
+            (nx_block, ny_block, &
              icells_DE, indxi_DE, indxj_DE, fnidr, coszen, &
              swvdr,     swvdf,    swidr,    swidf, srftyp, &
              hs,        rhosnw,   rsnw,     hi,    hp,     &
@@ -518,69 +518,69 @@ subroutine compute_dEdd0(nx_block, ny_block, &
 !
 ! !INPUT/OUTPUT PARAMETERS:
 !
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         nx_block    !< x-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         ny_block    !< y-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         icells_DE   !< number of sea ice grid cells for surface type
 
-      integer (kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxi_DE    !< compressed i-index for sea ice cells for surface type
-      integer (kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxj_DE    !< compressed j-index for sea ice cells for surface type
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        fnidr       !< fraction of direct to total down flux in nir
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        coszen      !< cosine solar zenith angle
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swvdr       !< shortwave down at surface, visible, direct  [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swvdf       !< shortwave down at surface, visible, diffuse [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swidr       !< shortwave down at surface, near IR, direct  [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        swidf       !< shortwave down at surface, near IR, diffuse [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        fnidr       !< fraction of direct to total down flux in nir [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        coszen      !< cosine solar zenith angle [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swvdr       !< Fraction of shortwave down at surface, visible, direct  [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swvdf       !< Fraction of shortwave down at surface, visible, diffuse [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swidr       !< Fraction of shortwave down at surface, near IR, direct  [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        swidf       !< Fraction of shortwave down at surface, near IR, diffuse [nondim]
 
-      integer (kind=int_kind), dimension(nx_block,ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block,ny_block), intent(in) :: &
         srftyp      !< surface type over ice: (0=air, 1=snow, 2=pond)
 
-      real (kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
         hs          !< snow thickness [m]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(in) :: &
         rhosnw      !< snow density in snow layer [kg m-3]
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(in) :: &
-        rsnw        !< snow grain radius in snow layer [m]
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(in) :: &
+        rsnw        !< snow grain radius in snow layer [micro-meters]
 
-      real (kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
         hi          !< ice thickness [m]
-      real (kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
         hp          !< pond depth [m]
-      real (kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
-        fi          !< snow/bare ice fractional coverage (0 to 1)
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        fi          !< snow/bare ice fractional coverage (0 to 1) [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(inout) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(inout) :: &
         alvdr       !< visible, direct, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(inout) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(inout) :: &
         alvdf       !< visible, diffuse, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(inout) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(inout) :: &
         alidr       !< near-ir, direct, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(inout) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(inout) :: &
         alidf       !< near-ir, diffuse, albedo [nondim]
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(inout) :: &
-        fswsfc      !< SW absorbed at snow/bare ice/pondedi ice surface [W m-2]
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(inout) :: &
-        fswint      !< SW interior absorption (below surface, above ocean,W m-2)
-      real (kind=dbl_kind), dimension (nx_block,ny_block),  intent(inout) :: &
-        fswthru     !< SW through snow/bare ice/ponded ice into ocean [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(inout) :: &
+        fswsfc      !< Fraction of SW absorbed at snow/bare ice/pondedi ice surface [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(inout) :: &
+        fswint      !< Fraction of SW interior absorption (below surface, above ocean) [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block),  intent(inout) :: &
+        fswthru     !< Fraction of SW through snow/bare ice/ponded ice into ocean [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(inout) :: &
-        Sswabs      !< SW absorbed in snow layer [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(inout) :: &
+        Sswabs      !< Fraction of SW absorbed in snow layer [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nilyr), intent(inout) :: &
-        Iswabs      !< SW absorbed in ice layer [W m-2]
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nilyr), intent(inout) :: &
+        Iswabs      !< Fraction of SW absorbed in ice layer [nondim]
 !
 !EOP
 !-----------------------------------------------------------------------
@@ -687,7 +687,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
 !
 ! !LOCAL PARAMETERS
 !
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          i       , & ! longitude index
          j       , & ! latitude index
          k       , & ! level index
@@ -702,166 +702,166 @@ subroutine compute_dEdd0(nx_block, ny_block, &
          ksnow   , & ! level index for snow density and grain size
          kii        ! level starting index for sea ice (nslyr+1)
 
-      integer (kind=int_kind), parameter :: &
+      integer(kind=int_kind), parameter :: &
          klev    = nslyr + nilyr + 1   , & ! number of radiation layers - 1
          klevp   = klev  + 1               ! number of radiation interfaces - 1
                                            ! (0 layer is included also)
 
-      integer (kind=int_kind), parameter :: &
+      integer(kind=int_kind), parameter :: &
          nspint  = 3     , & ! number of solar spectral intervals
          nmbrad  = 32        ! number of snow grain radii in tables
 
-      real (kind=dbl_kind), dimension(icells_DE) :: &
+      real(kind=dbl_kind), dimension(icells_DE) :: &
          avdr    , & ! visible albedo, direct   [nondim]
          avdf    , & ! visible albedo, diffuse  [nondim]
          aidr    , & ! near-ir albedo, direct   [nondim]
          aidf        ! near-ir albedo, diffuse  [nondim]
 
-      real (kind=dbl_kind), dimension(icells_DE) :: &
-         fsfc    , & ! shortwave absorbed at snow/bare ice/ponded ice surface [W m-2]
-         fint    , & ! shortwave absorbed in interior (below surface but above ocean) [W m-2]
-         fthru       ! shortwave through snow/bare ice/ponded ice to ocean [W m-2]
+      real(kind=dbl_kind), dimension(icells_DE) :: &
+         fsfc    , & ! Fraction of shortwave absorbed at snow/bare ice/ponded ice surface [nondim]
+         fint    , & ! Fraction of shortwave absorbed in interior (below surface but above ocean) [nondim]
+         fthru       ! Fraction of shortwave through snow/bare ice/ponded ice to ocean [nondim]
 
-      real (kind=dbl_kind), dimension(icells_DE,nslyr) :: &
-         Sabs        ! shortwave absorbed in snow layer [W m-2]
+      real(kind=dbl_kind), dimension(icells_DE,nslyr) :: &
+         Sabs        ! Fraction of shortwave absorbed in snow layer [nondim]
 
-      real (kind=dbl_kind), dimension(icells_DE,nilyr) :: &
-         Iabs        ! shortwave absorbed in ice layer [W m-2]
+      real(kind=dbl_kind), dimension(icells_DE,nilyr) :: &
+         Iabs        ! Fraction of shortwave absorbed in ice layer [nondim]
 
-      real (kind=dbl_kind), dimension (icells_DE,nspint) :: &
-         wghtns              ! spectral weights
+      real(kind=dbl_kind), dimension(icells_DE,nspint) :: &
+         wghtns              ! spectral weights [nondim]
 
-      real (kind=dbl_kind), parameter :: &
-         cp67    = 0.67_dbl_kind   , & ! nir band weight parameter
-         cp33    = 0.33_dbl_kind   , & ! nir band weight parameter
-         cp78    = 0.78_dbl_kind   , & ! nir band weight parameter
-         cp22    = 0.22_dbl_kind   , & ! nir band weight parameter
-         cp01    = 0.01_dbl_kind       ! for ocean visible albedo
+      real(kind=dbl_kind), parameter :: &
+         cp67    = 0.67_dbl_kind   , & ! nir band weight parameter [nondim]
+         cp33    = 0.33_dbl_kind   , & ! nir band weight parameter [nondim]
+         cp78    = 0.78_dbl_kind   , & ! nir band weight parameter [nondim]
+         cp22    = 0.22_dbl_kind   , & ! nir band weight parameter [nondim]
+         cp01    = 0.01_dbl_kind       ! for ocean visible albedo [nondim]
 
-      real (kind=dbl_kind), dimension (0:klev,icells_DE) :: &
-         tau     , & ! layer extinction optical depth
-         w0      , & ! layer single scattering albedo
-         g           ! layer asymmetry parameter
+      real(kind=dbl_kind), dimension(0:klev,icells_DE) :: &
+         tau     , & ! layer extinction optical depth [nondim]
+         w0      , & ! layer single scattering albedo [nondim]
+         g           ! layer asymmetry parameter [nondim]
 
       ! following arrays are defined at model interfaces; 0 is the top of the
       ! layer above the sea ice; klevp is the sea ice/ocean interface.
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE) :: &
-         trndir  , & ! solar beam down transmission from top
-         trntdr  , & ! total transmission to direct beam for layers above
-         trndif  , & ! diffuse transmission to diffuse beam for layers above
-         rupdir  , & ! reflectivity to direct radiation for layers below
-         rupdif  , & ! reflectivity to diffuse radiation for layers below
-         rdndif      ! reflectivity to diffuse radiation for layers above
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE) :: &
+         trndir  , & ! solar beam down transmission from top [nondim]
+         trntdr  , & ! total transmission to direct beam for layers above [nondim]
+         trndif  , & ! diffuse transmission to diffuse beam for layers above [nondim]
+         rupdir  , & ! reflectivity to direct radiation for layers below [nondim]
+         rupdif  , & ! reflectivity to diffuse radiation for layers below [nondim]
+         rdndif      ! reflectivity to diffuse radiation for layers above [nondim]
 
-      real (kind=dbl_kind) :: &
-         refk        ! interface k multiple scattering term
+      real(kind=dbl_kind) :: &
+         refk        ! interface k multiple scattering term [nondim]
 
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE) :: &
-         fdirup  , & ! up   flux at model interface due to direct beam at top surface
-         fdirdn  , & ! down flux at model interface due to direct beam at top surface
-         fdifup  , & ! up   flux at model interface due to diffuse beam at top surface
-         fdifdn      ! down flux at model interface due to diffuse beam at top surface
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE) :: &
+         fdirup  , & ! up   flux at model interface due to direct beam at top surface [nondim]
+         fdirdn  , & ! down flux at model interface due to direct beam at top surface [nondim]
+         fdifup  , & ! up   flux at model interface due to diffuse beam at top surface [nondim]
+         fdifdn      ! down flux at model interface due to diffuse beam at top surface [nondim]
 
       ! inherent optical property (iop) arrays for snow
-      real (kind=dbl_kind), dimension (nspint) :: &
-         Qs      , & ! Snow extinction efficiency
-         ks      , & ! Snow extinction coefficient (/m)
-         ws      , & ! Snow single scattering albedo
-         gs          ! Snow asymmetry parameter
+      real(kind=dbl_kind), dimension(nspint) :: &
+         Qs      , & ! Snow extinction efficiency [nondim]
+         ks      , & ! Snow extinction coefficient [m-1]
+         ws      , & ! Snow single scattering albedo [nondim]
+         gs          ! Snow asymmetry parameter [nondim]
 
-      real (kind=dbl_kind), dimension (nmbrad) :: &
-         rsnw_tab    ! snow grain radius for each table entry (micro-meters)
+      real(kind=dbl_kind), dimension(nmbrad) :: &
+         rsnw_tab    ! snow grain radius for each table entry [micro-meters]
 
-      real (kind=dbl_kind), dimension (nspint,nmbrad) :: &
-         Qs_tab  , & ! extinction efficiency for each snow grain radius
-         ws_tab  , & ! single scatter albedo for each snow grain radius
-         gs_tab      ! asymmetry parameter   for each snow grain radius
-      real (kind=dbl_kind) :: &
-         delr    , & ! snow grain radius interpolation parameter
+      real(kind=dbl_kind), dimension(nspint,nmbrad) :: &
+         Qs_tab  , & ! extinction efficiency for each snow grain radius [nondim]
+         ws_tab  , & ! single scatter albedo for each snow grain radius [nondim]
+         gs_tab      ! asymmetry parameter   for each snow grain radius [nondim]
+      real(kind=dbl_kind) :: &
+         delr    , & ! snow grain radius interpolation parameter [nondim]
          rhoi    , & ! pure ice density [kg m-3]
-         fr      , & ! snow grain adjustment factor
-         fr_max  , & ! snow grain adjustment factor max
-         fr_min      ! snow grain adjustment factor min
+         fr      , & ! snow grain adjustment factor [nondim]
+         fr_max  , & ! snow grain adjustment factor max [nondim]
+         fr_min      ! snow grain adjustment factor min [nondim]
 
       ! inherent optical property (iop) arrays for ice and ponded ice
       ! mn = specified mean (or base) value
-      real (kind=dbl_kind), dimension (nspint) :: &
-         ki_ssl_mn    , & ! Surface-scattering-layer ice extinction coefficient (/m)
-         wi_ssl_mn    , & ! Surface-scattering-layer ice single scattering albedo
-         gi_ssl_mn    , & ! Surface-scattering-layer ice asymmetry parameter
-         ki_dl_mn     , & ! Drained-layer ice extinction coefficient (/m)
-         wi_dl_mn     , & ! Drained-layer ice single scattering albedo
-         gi_dl_mn     , & ! Drained-layer ice asymmetry parameter
-         ki_int_mn    , & ! Interior-layer ice extinction coefficient (/m)
-         wi_int_mn    , & ! Interior-layer ice single scattering albedo
-         gi_int_mn    , & ! Interior-layer ice asymmetry parameter
-         ki_p_ssl_mn  , & ! Ice under pond surface-scattering-layer extinction coefficient (/m)
-         wi_p_ssl_mn  , & ! Ice under pond surface-scattering-layer single scattering albedo
-         gi_p_ssl_mn  , & ! Ice under pond surface-scattering-layer asymmetry parameter
-         ki_p_int_mn  , & ! Ice under pond interior extinction coefficient (/m)
-         wi_p_int_mn  , & ! Ice under pond interior single scattering albedo
-         gi_p_int_mn      ! Ice under pond interior asymmetry parameter
+      real(kind=dbl_kind), dimension(nspint) :: &
+         ki_ssl_mn    , & ! Surface-scattering-layer ice extinction coefficient [m-1]
+         wi_ssl_mn    , & ! Surface-scattering-layer ice single scattering albedo [nondim]
+         gi_ssl_mn    , & ! Surface-scattering-layer ice asymmetry parameter [nondim]
+         ki_dl_mn     , & ! Drained-layer ice extinction coefficient [m-1]
+         wi_dl_mn     , & ! Drained-layer ice single scattering albedo [nondim]
+         gi_dl_mn     , & ! Drained-layer ice asymmetry parameter [nondim]
+         ki_int_mn    , & ! Interior-layer ice extinction coefficient [m-1]
+         wi_int_mn    , & ! Interior-layer ice single scattering albedo [nondim]
+         gi_int_mn    , & ! Interior-layer ice asymmetry parameter [nondim]
+         ki_p_ssl_mn  , & ! Ice under pond surface-scattering-layer extinction coefficient [m-1]
+         wi_p_ssl_mn  , & ! Ice under pond surface-scattering-layer single scattering albedo [nondim]
+         gi_p_ssl_mn  , & ! Ice under pond surface-scattering-layer asymmetry parameter [nondim]
+         ki_p_int_mn  , & ! Ice under pond interior extinction coefficient [m-1]
+         wi_p_int_mn  , & ! Ice under pond interior single scattering albedo [nondim]
+         gi_p_int_mn      ! Ice under pond interior asymmetry parameter [nondim]
 
       ! actual used ice and ponded ice IOPs, allowing for tuning
       ! modifications of the above "_mn" value
-      real (kind=dbl_kind), dimension (nspint) :: &
-         ki_ssl       , & ! Surface-scattering-layer ice extinction coefficient (/m)
-         wi_ssl       , & ! Surface-scattering-layer ice single scattering albedo
-         gi_ssl       , & ! Surface-scattering-layer ice asymmetry parameter
-         ki_dl        , & ! Drained-layer ice extinction coefficient (/m)
-         wi_dl        , & ! Drained-layer ice single scattering albedo
-         gi_dl        , & ! Drained-layer ice asymmetry parameter
-         ki_int       , & ! Interior-layer ice extinction coefficient (/m)
-         wi_int       , & ! Interior-layer ice single scattering albedo
-         gi_int       , & ! Interior-layer ice asymmetry parameter
-         ki_p_ssl     , & ! Ice under pond srf scat layer extinction coefficient (/m)
-         wi_p_ssl     , & ! Ice under pond srf scat layer single scattering albedo
-         gi_p_ssl     , & ! Ice under pond srf scat layer asymmetry parameter
-         ki_p_int     , & ! Ice under pond extinction coefficient (/m)
-         wi_p_int     , & ! Ice under pond single scattering albedo
-         gi_p_int         ! Ice under pond asymmetry parameter
+      real(kind=dbl_kind), dimension(nspint) :: &
+         ki_ssl       , & ! Surface-scattering-layer ice extinction coefficient [m-1]
+         wi_ssl       , & ! Surface-scattering-layer ice single scattering albedo [nondim]
+         gi_ssl       , & ! Surface-scattering-layer ice asymmetry parameter [nondim]
+         ki_dl        , & ! Drained-layer ice extinction coefficient [m-1]
+         wi_dl        , & ! Drained-layer ice single scattering albedo [nondim]
+         gi_dl        , & ! Drained-layer ice asymmetry parameter [nondim]
+         ki_int       , & ! Interior-layer ice extinction coefficient [m-1]
+         wi_int       , & ! Interior-layer ice single scattering albedo [nondim]
+         gi_int       , & ! Interior-layer ice asymmetry parameter [nondim]
+         ki_p_ssl     , & ! Ice under pond srf scat layer extinction coefficient [m-1]
+         wi_p_ssl     , & ! Ice under pond srf scat layer single scattering albedo [nondim]
+         gi_p_ssl     , & ! Ice under pond srf scat layer asymmetry parameter [nondim]
+         ki_p_int     , & ! Ice under pond extinction coefficient [m-1]
+         wi_p_int     , & ! Ice under pond single scattering albedo [nondim]
+         gi_p_int         ! Ice under pond asymmetry parameter [nondim]
 
-      real (kind=dbl_kind) :: &
+      real(kind=dbl_kind) :: &
          hi_ssl       , & ! sea ice surface scattering layer thickness [m]
          hs_ssl       , & ! snow surface scattering layer thickness [m]
-         dz           , & ! snow, sea ice or pond water layer thickness
-         dz_ssl       , & ! snow or sea ice surface scattering layer thickness
+         dz           , & ! snow, sea ice or pond water layer thickness [m]
+         dz_ssl       , & ! snow or sea ice surface scattering layer thickness [m]
          fs               ! scaling factor to reduce (nilyr<4) or increase (nilyr>4) DL
                           ! extinction coefficient to maintain DL optical depth constant
                           ! with changing number of sea ice layers, to approximately
                           ! conserve computed albedo for constant physical depth of sea
-                          ! ice when the number of sea ice layers vary
-      real (kind=dbl_kind) :: &
-         kalg         , & ! algae absorption coefficient for 0.5 m thick layer
-         sig          , & ! scattering coefficient for tuning
-         kabs         , & ! absorption coefficient for tuning
-         sigp             ! modified scattering coefficient for tuning
+                          ! ice when the number of sea ice layers vary [nondim]
+      real(kind=dbl_kind) :: &
+         kalg         , & ! algae absorption coefficient for 0.5 m thick layer [m-1]
+         sig          , & ! scattering coefficient for tuning [m-1]
+         kabs         , & ! absorption coefficient for tuning [m-1]
+         sigp             ! modified scattering coefficient for tuning [m-1]
 
       ! inherent optical property (iop) arrays for pond water and underlying ocean
-      real (kind=dbl_kind), dimension (nspint) :: &
-         kw           , & ! Pond water extinction coefficient (/m)
-         ww           , & ! Pond water single scattering albedo
-         gw               ! Pond water asymmetry parameter
-      real (kind=dbl_kind), dimension (icells_DE) :: &
-         albodr       , & ! spectral ocean albedo to direct rad
-         albodf           ! spectral ocean albedo to diffuse rad
+      real(kind=dbl_kind), dimension(nspint) :: &
+         kw           , & ! Pond water extinction coefficient [m-1]
+         ww           , & ! Pond water single scattering albedo [nondim]
+         gw               ! Pond water asymmetry parameter [nondim]
+      real(kind=dbl_kind), dimension(icells_DE) :: &
+         albodr       , & ! spectral ocean albedo to direct rad [nondim]
+         albodf           ! spectral ocean albedo to diffuse rad [nondim]
 
       ! tuning parameters
-      real (kind=dbl_kind) :: &
-         fp_ice       , & ! ice fraction of scat coeff for + stn dev in alb
-         fm_ice       , & ! ice fraction of scat coeff for - stn dev in alb
-         fp_pnd       , & ! ponded ice fraction of scat coeff for + stn dev in alb
-         fm_pnd           ! ponded ice fraction of scat coeff for - stn dev in alb
+      real(kind=dbl_kind) :: &
+         fp_ice       , & ! ice fraction of scat coeff for + stn dev in alb [nondim]
+         fm_ice       , & ! ice fraction of scat coeff for - stn dev in alb [nondim]
+         fp_pnd       , & ! ponded ice fraction of scat coeff for + stn dev in alb [nondim]
+         fm_pnd           ! ponded ice fraction of scat coeff for - stn dev in alb [nondim]
 
       ! for melt pond transition to bare sea ice for small pond depths
-      real (kind=dbl_kind) :: &
+      real(kind=dbl_kind) :: &
          hpmin        , & ! minimum allowed melt pond depth [m]
          hp0          , & ! melt pond depth below which iops are weighted bare ice + pond [m]
-         sig_i        , & ! ice scattering coefficient (/m)
-         sig_p        , & ! pond scattering coefficient (/m)
-         kext             ! weighted extinction coefficient (/m)
+         sig_i        , & ! ice scattering coefficient [m-1]
+         sig_p        , & ! pond scattering coefficient [m-1]
+         kext             ! weighted extinction coefficient [m-1]
 
-      ! snow grain radii (micro-meters) for table
+      ! snow grain radii [micro-meters] for table
       data rsnw_tab/ &
           5._dbl_kind,    7._dbl_kind,   10._dbl_kind,   15._dbl_kind, &
          20._dbl_kind,   30._dbl_kind,   40._dbl_kind,   50._dbl_kind, &
@@ -1010,8 +1010,8 @@ subroutine compute_dEdd0(nx_block, ny_block, &
       ! snow data
       data hs_ssl / 0.040_dbl_kind / ! snow surface scattering layer thickness [m]
       data rhoi   /917.0_dbl_kind /  ! snow mass density [kg m-3]
-      data fr_max / 1.00_dbl_kind /  ! snow grain adjustment factor max
-      data fr_min / 0.80_dbl_kind /  ! snow grain adjustment factor min
+      data fr_max / 1.00_dbl_kind /  ! snow grain adjustment factor max [nondim]
+      data fr_min / 0.80_dbl_kind /  ! snow grain adjustment factor min [nondim]
 
       ! ice data
       data hi_ssl / 0.050_dbl_kind / ! sea ice surface scattering layer thickness [m]
@@ -1060,7 +1060,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
       ! R values of +1 correspond approximately to +1 sigma changes in albedo, and
       ! R values of -1 correspond approximately to -1 sigma changes in albedo
       ! Note: the albedo change becomes non-linear for R values > +1 or < -1
-      if( R_ice >= c0 ) then
+      if ( R_ice >= c0 ) then
         do ns = 1, nspint
           sigp       = ki_ssl_mn(ns)*wi_ssl_mn(ns)*(c1+fp_ice*R_ice)
           ki_ssl(ns) = sigp+ki_ssl_mn(ns)*(c1-wi_ssl_mn(ns))
@@ -1077,7 +1077,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
           wi_int(ns) = sigp/ki_int(ns)
           gi_int(ns) = gi_int_mn(ns)
         enddo
-      else !if( R_ice < c0 ) then
+      else !if ( R_ice < c0 ) then
         do ns = 1, nspint
           sigp       = ki_ssl_mn(ns)*wi_ssl_mn(ns)*(c1+fm_ice*R_ice)
           sigp       = max(sigp, c0)
@@ -1100,7 +1100,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
       endif          ! adjust ice iops
 
       ! adjust ponded ice iops with tuning parameters
-      if( R_pnd >= c0 ) then
+      if ( R_pnd >= c0 ) then
         do ns = 1, nspint
           sigp         = ki_p_ssl_mn(ns)*wi_p_ssl_mn(ns)*(c1+fp_pnd*R_pnd)
           ki_p_ssl(ns) = sigp+ki_p_ssl_mn(ns)*(c1-wi_p_ssl_mn(ns))
@@ -1112,7 +1112,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
           wi_p_int(ns) = sigp/ki_p_int(ns)
           gi_p_int(ns) = gi_p_int_mn(ns)
         enddo
-      else !if( R_pnd < c0 ) then
+      else !if ( R_pnd < c0 ) then
         do ns = 1, nspint
           sigp         = ki_p_ssl_mn(ns)*wi_p_ssl_mn(ns)*(c1+fm_pnd*R_pnd)
           sigp         = max(sigp, c0)
@@ -1138,16 +1138,16 @@ subroutine compute_dEdd0(nx_block, ny_block, &
           i = indxi_DE(ij)
           j = indxj_DE(ij)
           ! air
-          if( srftyp(i,j) == 0 ) then
+          if ( srftyp(i,j) == 0 ) then
             do k=0,nslyr
               tau(k,ij) = c0
               w0(k,ij)  = c0
               g(k,ij)   = c0
             enddo
           ! snow
-          else if( srftyp(i,j) == 1 ) then
+          elseif ( srftyp(i,j) == 1 ) then
             dz_ssl = hs_ssl
-            dz     = hs(i,j)/real(nslyr,kind=dbl_kind)
+            dz     = hs(i,j) / real(nslyr, kind=dbl_kind)
             ! for small enough snow thickness, ssl thickness half of snow layer
             dz_ssl = min(dz_ssl, dz/c2)
             ! find snow grain adjustment factor, dependent upon clear/overcast sky
@@ -1160,20 +1160,20 @@ subroutine compute_dEdd0(nx_block, ny_block, &
             ksnow = 1
             do k=0,nslyr
               ! use top rsnw, rhosnw for snow ssl and rest of top layer
-              if( k > 1 ) ksnow = k
+              if ( k > 1 ) ksnow = k
               ! find snow iops using input snow density and snow grain radius:
-              if( fr*rsnw(i,j,ksnow) < rsnw_tab(1) ) then
+              if ( fr*rsnw(i,j,ksnow) < rsnw_tab(1) ) then
                 Qs(ns) = Qs_tab(ns,1)
                 ws(ns) = ws_tab(ns,1)
                 gs(ns) = gs_tab(ns,1)
-              else if( fr*rsnw(i,j,ksnow) >= rsnw_tab(nmbrad) ) then
+              elseif ( fr*rsnw(i,j,ksnow) >= rsnw_tab(nmbrad) ) then
                 Qs(ns) = Qs_tab(ns,nmbrad)
                 ws(ns) = ws_tab(ns,nmbrad)
                 gs(ns) = gs_tab(ns,nmbrad)
               else
                 ! linear interpolation in rsnw
                 do nr=2,nmbrad
-                  if( rsnw_tab(nr-1) <= fr*rsnw(i,j,ksnow) .and. &
+                  if ( rsnw_tab(nr-1) <= fr*rsnw(i,j,ksnow) .and. &
                       fr*rsnw(i,j,ksnow) < rsnw_tab(nr)) then
                         delr = (fr*rsnw(i,j,ksnow) - rsnw_tab(nr-1)) / &
                                (rsnw_tab(nr) - rsnw_tab(nr-1))
@@ -1188,20 +1188,20 @@ subroutine compute_dEdd0(nx_block, ny_block, &
               endif
               ks(ns) = Qs(ns)*((rhosnw(i,j,ksnow)/rhoi)*3._dbl_kind / &
                        (4._dbl_kind*fr*rsnw(i,j,ksnow)*1.0e-6_dbl_kind))
-              if( k == 0 ) then
+              if ( k == 0 ) then
                 tau(k,ij) = ks(ns)*dz_ssl
-              else if( k == 1 ) then
+              elseif ( k == 1 ) then
                 tau(k,ij) = ks(ns)*(dz-dz_ssl)
-              else !if( k >= 2 ) then
+              else !if ( k >= 2 ) then
                 tau(k,ij) = ks(ns)*dz
               endif
               w0(k,ij)  = ws(ns)
               g(k,ij)   = gs(ns)
             enddo       ! k
           ! pond
-          else !if( srftyp(i,j) == 2 ) then
+          else !if ( srftyp(i,j) == 2 ) then
             ! pond water layers evenly spaced
-            dz = hp(i,j)/real(nslyr+1,kind=dbl_kind)
+            dz = hp(i,j) / real(nslyr+1, kind=dbl_kind)
             do k=0,nslyr
               tau(k,ij) = kw(ns)*dz
               w0(k,ij)  = ww(ns)
@@ -1216,14 +1216,14 @@ subroutine compute_dEdd0(nx_block, ny_block, &
           i = indxi_DE(ij)
           j = indxj_DE(ij)
           dz_ssl = hi_ssl
-          dz     = hi(i,j)/real(nilyr,kind=dbl_kind)
+          dz     = hi(i,j) / real(nilyr, kind=dbl_kind)
           ! empirical reduction in sea ice ssl thickness for ice thinner than 1.5m;
           ! factor of 30 selected to give best albedo comparison with limited observations
-          if( hi(i,j) < 1.5_dbl_kind ) dz_ssl = hi(i,j)/30._dbl_kind
+          if ( hi(i,j) < 1.5_dbl_kind ) dz_ssl = hi(i,j)/30._dbl_kind
           ! set sea ice ssl thickness to half top layer if sea ice thin enough
           dz_ssl = min(dz_ssl, dz/c2)
           ! bare or snow-covered sea ice layers
-          if( srftyp(i,j) <= 1 ) then
+          if ( srftyp(i,j) <= 1 ) then
               ! ssl
               k = kii
                 tau(k,ij) = ki_ssl(ns)*dz_ssl
@@ -1232,7 +1232,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
               ! dl
               k = kii + 1
                 ! scale dz for dl relative to 4 even-layer-thickness 1.5m case
-                fs = real(nilyr,kind=dbl_kind)/real(4,kind=dbl_kind)
+                fs = real(nilyr, kind=dbl_kind) / real(4, kind=dbl_kind)
                 tau(k,ij) = ki_dl(ns)*(dz-dz_ssl)*fs
                 w0(k,ij)  = wi_dl(ns)
                 g(k,ij)   = gi_dl(ns)
@@ -1248,7 +1248,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
               k = klev
                 ! add algae to lowest sea ice layer, visible only:
                 kabs       = ki_int(ns)*(c1-wi_int(ns))
-                if( ns == 1 ) then
+                if ( ns == 1 ) then
                   ! total layer absorption optical depth fixed at value
                   ! of kalg*0.50m, independent of actual layer thickness
                   kabs = kabs + kalg*(0.50_dbl_kind/dz)
@@ -1258,7 +1258,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
                 w0(k,ij)  = (sig/(sig+kabs))
                 g(k,ij)   = gi_int(ns)
           ! sea ice layers under ponds
-          else !if( srftyp(i,j) == 2 ) then
+          else !if ( srftyp(i,j) == 2 ) then
               k = kii
                 tau(k,ij) = ki_p_ssl(ns)*dz_ssl
                 w0(k,ij)  = wi_p_ssl(ns)
@@ -1275,7 +1275,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
               enddo       ! k
               endif
             ! adjust pond iops if pond depth within specified range
-            if( hpmin <= hp(i,j) .and. hp(i,j) <= hp0 ) then
+            if ( hpmin <= hp(i,j) .and. hp(i,j) <= hp0 ) then
               k = kii
                   sig_i      = ki_ssl(ns)*wi_ssl(ns)
                   sig_p      = ki_p_ssl(ns)*wi_p_ssl(ns)
@@ -1286,7 +1286,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
                   g(k,ij)  = gi_p_int(ns)
               k = kii + 1
                   ! scale dz for dl relative to 4 even-layer-thickness 1.5m case
-                  fs = real(nilyr,kind=dbl_kind)/real(4,kind=dbl_kind)
+                  fs = real(nilyr, kind=dbl_kind) / real(4, kind=dbl_kind)
                   sig_i      = ki_dl(ns)*wi_dl(ns)*fs
                   sig_p      = ki_p_int(ns)*wi_p_int(ns)
                   sig        = sig_i + (sig_p-sig_i)*(hp(i,j)/hp0)
@@ -1310,14 +1310,14 @@ subroutine compute_dEdd0(nx_block, ny_block, &
         enddo          ! ij ... optical properties of sea ice set
 
         ! set reflectivities for ocean underlying sea ice
-        if(ns == 1) then
+        if (ns == 1) then
           do ij = 1, icells_DE
             i = indxi_DE(ij)
             j = indxj_DE(ij)
             albodr(ij) = cp01
             albodf(ij) = cp01
           enddo       ! ij
-        else !if(ns >= 2) then
+        else !if (ns >= 2) then
           do ij = 1, icells_DE
             i = indxi_DE(ij)
             j = indxj_DE(ij)
@@ -1378,7 +1378,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
         ! calculate final surface albedos and fluxes-
         ! all absorbed flux above ksrf is included in surface absorption
 
-        if( ns == 1) then      ! visible
+        if ( ns == 1) then      ! visible
 
           do ij = 1, icells_DE
             i = indxi_DE(ij)
@@ -1387,7 +1387,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
             avdf(ij)  = rupdif(0,ij)
 
             ! use srftyp to determine interface index of surface absorption
-            if( srftyp(i,j) == 1 ) then
+            if ( srftyp(i,j) == 1 ) then
               ! snow covered sea ice
               ksrf = 1
             else
@@ -1412,7 +1412,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
                (fdifdn(klevp,ij)-fdifup(klevp,ij))*swvdf(i,j)
 
             ! if snow covered ice, set snow internal absorption; else, Sabs=0
-            if( srftyp(i,j) == 1 ) then
+            if ( srftyp(i,j) == 1 ) then
               ksa = 0
               do k=1,nslyr
                 ! skip snow SSL, since SSL absorption included in the surface
@@ -1435,9 +1435,9 @@ subroutine compute_dEdd0(nx_block, ny_block, &
               km = k
               kp = km + 1
               ! modify for top sea ice layer for snow over sea ice
-              if( srftyp(i,j) == 1 ) then
+              if ( srftyp(i,j) == 1 ) then
                 ! must add SSL and DL absorption for sea ice layer 1
-                if( k == nslyr+2 ) then
+                if ( k == nslyr+2 ) then
                   km = k  - 1
                   kp = km + 2
                 endif
@@ -1451,7 +1451,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
             enddo       ! k
           enddo        ! ij
 
-        else !if(ns > 1) then  ! near IR
+        else !if (ns > 1) then  ! near IR
 
           do ij = 1, icells_DE
             i = indxi_DE(ij)
@@ -1468,7 +1468,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
             aidf(ij)   = aidf(ij) + rupdif(0,ij)*wghtns(ij,ns)
 
             ! use srftyp to determine interface index of surface absorption
-            if( srftyp(i,j) == 1 ) then
+            if ( srftyp(i,j) == 1 ) then
               ! snow covered sea ice
               ksrf = 1
             else
@@ -1496,7 +1496,7 @@ subroutine compute_dEdd0(nx_block, ny_block, &
                *wghtns(ij,ns)
 
             ! if snow covered ice, set snow internal absorption; else, Sabs=0
-            if( srftyp(i,j) == 1 ) then
+            if ( srftyp(i,j) == 1 ) then
               ksa = 0
               do k=1,nslyr
                 ! skip snow SSL, since SSL absorption included in the surface
@@ -1520,9 +1520,9 @@ subroutine compute_dEdd0(nx_block, ny_block, &
               km = k
               kp = km + 1
               ! modify for top sea ice layer for snow over sea ice
-              if( srftyp(i,j) == 1 ) then
+              if ( srftyp(i,j) == 1 ) then
                 ! must add SSL and DL absorption for sea ice layer 1
-                if( k == nslyr+2 ) then
+                if ( k == nslyr+2 ) then
                   km = k  - 1
                   kp = km + 2
                 endif
@@ -1637,54 +1637,54 @@ subroutine solution_dEdd0(nx_block, ny_block, &
 !
 ! !INPUT/OUTPUT PARAMETERS:
 
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         nx_block    !< x-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         ny_block    !< y-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         icells_DE   !< number of sea ice grid cells for surface type
 
-      integer (kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxi_DE    !< compressed i-index for sea ice cells for surface type
-      integer (kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxj_DE    !< compressed j-index for sea ice cells for surface type
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        coszen      !< cosine solar zenith angle
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        coszen      !< cosine solar zenith angle [nondim]
 
-      integer (kind=int_kind), dimension(nx_block,ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block,ny_block), intent(in) :: &
         srftyp      !< surface type over ice: (0=air, 1=snow, 2=pond)
 
-      integer (kind=int_kind), parameter :: &
+      integer(kind=int_kind), parameter :: &
         klev    = nslyr + nilyr + 1 , &  !< number of radiation layers - 1
         klevp   = klev  + 1              !< number of radiation interfaces - 1
 
-      real (kind=dbl_kind), dimension(0:klev,icells_DE), intent(in) :: &
-        tau         !< layer extinction optical depth
-      real (kind=dbl_kind), dimension(0:klev,icells_DE), intent(in) :: &
-        w0          !< layer single scattering albedo
-      real (kind=dbl_kind), dimension(0:klev,icells_DE), intent(in) :: &
-        g           !< layer asymmetry parameter
+      real(kind=dbl_kind), dimension(0:klev,icells_DE), intent(in) :: &
+        tau         !< layer extinction optical depth [nondim]
+      real(kind=dbl_kind), dimension(0:klev,icells_DE), intent(in) :: &
+        w0          !< layer single scattering albedo [nondim]
+      real(kind=dbl_kind), dimension(0:klev,icells_DE), intent(in) :: &
+        g           !< layer asymmetry parameter [nondim]
 
-      real (kind=dbl_kind), dimension(icells_DE),  intent(in) :: &
-        albodr      !< ocean albedo to direct rad
-      real (kind=dbl_kind), dimension(icells_DE),  intent(in) :: &
-        albodf      !< ocean albedo to diffuse rad
+      real(kind=dbl_kind), dimension(icells_DE),  intent(in) :: &
+        albodr      !< ocean albedo to direct rad [nondim]
+      real(kind=dbl_kind), dimension(icells_DE),  intent(in) :: &
+        albodf      !< ocean albedo to diffuse rad [nondim]
 
       ! following arrays are defined at model interfaces; 0 is the top of the
       ! layer above the sea ice; klevp is the sea ice/ocean interface.
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE), intent(out) :: &
-        trndir      !< solar beam down transmission from top
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE), intent(out) :: &
-        trntdr      !< total transmission to direct beam for layers above
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE), intent(out) :: &
-        trndif      !< diffuse transmission to diffuse beam for layers above
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE), intent(out) :: &
-        rupdir      !< reflectivity to direct radiation for layers below
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE), intent(out) :: &
-        rupdif      !< reflectivity to diffuse radiation for layers below
-      real (kind=dbl_kind), dimension (0:klevp,icells_DE), intent(out) :: &
-        rdndif      !< reflectivity to diffuse radiation for layers above
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE), intent(out) :: &
+        trndir      !< solar beam down transmission from top [nondim]
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE), intent(out) :: &
+        trntdr      !< total transmission to direct beam for layers above [nondim]
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE), intent(out) :: &
+        trndif      !< diffuse transmission to diffuse beam for layers above [nondim]
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE), intent(out) :: &
+        rupdir      !< reflectivity to direct radiation for layers below [nondim]
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE), intent(out) :: &
+        rupdif      !< reflectivity to diffuse radiation for layers below [nondim]
+      real(kind=dbl_kind), dimension(0:klevp,icells_DE), intent(out) :: &
+        rdndif      !< reflectivity to diffuse radiation for layers above [nondim]
 !
 !EOP
 !-----------------------------------------------------------------------
@@ -1740,7 +1740,7 @@ subroutine solution_dEdd0(nx_block, ny_block, &
 
 ! Local
 
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          kfrsnl      ! radiation interface index for fresnel layer
 
       ! following variables are defined for each layer; 0 refers to the top
@@ -1748,101 +1748,101 @@ subroutine solution_dEdd0(nx_block, ny_block, &
       ! the diffuse reflectivity and transmissivity, as layers are not assumed
       ! to be homogeneous (apart from the single layer Delta-Edd solutions);
       ! the direct is always from above.
-      real (kind=dbl_kind), dimension (0:klev,icells_DE) :: &
-         rdir    , & ! layer reflectivity to direct radiation
-         rdif_a  , & ! layer reflectivity to diffuse radiation from above
-         rdif_b  , & ! layer reflectivity to diffuse radiation from below
-         tdir    , & ! layer transmission to direct radiation (solar beam + diffuse)
-         tdif_a  , & ! layer transmission to diffuse radiation from above
-         tdif_b  , & ! layer transmission to diffuse radiation from below
-         trnlay      ! solar beam transm for layer (direct beam only)
+      real(kind=dbl_kind), dimension(0:klev,icells_DE) :: &
+         rdir    , & ! layer reflectivity to direct radiation [nondim]
+         rdif_a  , & ! layer reflectivity to diffuse radiation from above [nondim]
+         rdif_b  , & ! layer reflectivity to diffuse radiation from below [nondim]
+         tdir    , & ! layer transmission to direct radiation (solar beam + diffuse) [nondim]
+         tdif_a  , & ! layer transmission to diffuse radiation from above [nondim]
+         tdif_b  , & ! layer transmission to diffuse radiation from below [nondim]
+         trnlay      ! solar beam transm for layer (direct beam only) [nondim]
 
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          i       , & ! longitude index
          j       , & ! latitude index
          ij      , & ! longitude/latitude index
          k           ! level index
 
-      real (kind=dbl_kind), parameter :: &
-         trmin = 0.001_dbl_kind   ! minimum total transmission allowed
+      real(kind=dbl_kind), parameter :: &
+         trmin = 0.001_dbl_kind   ! minimum total transmission allowed [nondim]
       ! total transmission is that due to the direct beam; i.e. it includes
       ! both the directly transmitted solar beam and the diffuse downwards
       ! transmitted radiation resulting from scattering out of the direct beam
-      real (kind=dbl_kind) :: &
-         tautot   , & ! layer optical depth
-         wtot     , & ! layer single scattering albedo
-         gtot     , & ! layer asymmetry parameter
-         ftot     , & ! layer forward scattering fraction
-         ts       , & ! layer scaled extinction optical depth
-         ws       , & ! layer scaled single scattering albedo
-         gs       , & ! layer scaled asymmetry parameter
-         rintfc   , & ! reflection (multiple) at an interface
-         refkp1   , & ! interface multiple scattering for k+1
-         refkm1   , & ! interface multiple scattering for k-1
-         tdrrdir  , & ! direct tran times layer direct ref
-         tdndif       ! total down diffuse = tot tran - direct tran
+      real(kind=dbl_kind) :: &
+         tautot   , & ! layer optical depth [nondim]
+         wtot     , & ! layer single scattering albedo [nondim]
+         gtot     , & ! layer asymmetry parameter [nondim]
+         ftot     , & ! layer forward scattering fraction [nondim]
+         ts       , & ! layer scaled extinction optical depth [nondim]
+         ws       , & ! layer scaled single scattering albedo [nondim]
+         gs       , & ! layer scaled asymmetry parameter [nondim]
+         rintfc   , & ! reflection (multiple) at an interface [nondim]
+         refkp1   , & ! interface multiple scattering for k+1 [nondim]
+         refkm1   , & ! interface multiple scattering for k-1 [nondim]
+         tdrrdir  , & ! direct tran times layer direct ref [nondim]
+         tdndif       ! total down diffuse = tot tran - direct tran [nondim]
 
       ! perpendicular and parallel relative to plane of incidence and scattering
-      real (kind=dbl_kind) :: &
-         R1       , & ! perpendicular polarization reflection amplitude
-         R2       , & ! parallel polarization reflection amplitude
-         T1       , & ! perpendicular polarization transmission amplitude
-         T2       , & ! parallel polarization transmission amplitude
-         Rf_dir_a , & ! fresnel reflection to direct radiation
-         Tf_dir_a , & ! fresnel transmission to direct radiation
-         Rf_dif_a , & ! fresnel reflection to diff radiation from above
-         Rf_dif_b , & ! fresnel reflection to diff radiation from below
-         Tf_dif_a , & ! fresnel transmission to diff radiation from above
-         Tf_dif_b     ! fresnel transmission to diff radiation from below
+      real(kind=dbl_kind) :: &
+         R1       , & ! perpendicular polarization reflection amplitude [nondim]
+         R2       , & ! parallel polarization reflection amplitude [nondim]
+         T1       , & ! perpendicular polarization transmission amplitude [nondim]
+         T2       , & ! parallel polarization transmission amplitude [nondim]
+         Rf_dir_a , & ! fresnel reflection to direct radiation [nondim]
+         Tf_dir_a , & ! fresnel transmission to direct radiation [nondim]
+         Rf_dif_a , & ! fresnel reflection to diff radiation from above [nondim]
+         Rf_dif_b , & ! fresnel reflection to diff radiation from below [nondim]
+         Tf_dif_a , & ! fresnel transmission to diff radiation from above [nondim]
+         Tf_dif_b     ! fresnel transmission to diff radiation from below [nondim]
 
       ! refractive index for sea ice, water; pre-computed, band-independent,
       ! diffuse fresnel reflectivities
-      real (kind=dbl_kind), parameter :: &
-         refindx = 1.310_dbl_kind  , & ! refractive index of sea ice (used for water also)
-         cp063   = 0.063_dbl_kind  , & ! diffuse fresnel reflectivity from above
-         cp455   = 0.455_dbl_kind      ! diffuse fresnel reflectivity from below
+      real(kind=dbl_kind), parameter :: &
+         refindx = 1.310_dbl_kind  , & ! refractive index of sea ice (used for water also) [nondim]
+         cp063   = 0.063_dbl_kind  , & ! diffuse fresnel reflectivity from above [nondim]
+         cp455   = 0.455_dbl_kind      ! diffuse fresnel reflectivity from below [nondim]
 
-      real (kind=dbl_kind) :: &
-         mu0      , & ! cosine solar zenith angle incident
-         mu0n         ! cosine solar zenith angle in medium
+      real(kind=dbl_kind) :: &
+         mu0      , & ! cosine solar zenith angle incident [nondim]
+         mu0n         ! cosine solar zenith angle in medium [nondim]
 
-      real (kind=dbl_kind) :: &
-         alpha    , & ! term in direct reflectivity and transmissivity
-         gamma    , & ! term in direct reflectivity and transmissivity
-         el       , & ! term in alpha,gamma,n,u
-         taus     , & ! scaled extinction optical depth
-         omgs     , & ! scaled single particle scattering albedo
-         asys     , & ! scaled asymmetry parameter
-         u        , & ! term in diffuse reflectivity and transmissivity
-         n        , & ! term in diffuse reflectivity and transmissivity
-         lm       , & ! temporary for el
-         mu       , & ! cosine solar zenith for either snow or water
-         ne           ! temporary for n
+      real(kind=dbl_kind) :: &
+         alpha    , & ! term in direct reflectivity and transmissivity [nondim]
+         gamma    , & ! term in direct reflectivity and transmissivity [nondim]
+         el       , & ! term in alpha,gamma,n,u [nondim]
+         taus     , & ! scaled extinction optical depth [nondim]
+         omgs     , & ! scaled single particle scattering albedo [nondim]
+         asys     , & ! scaled asymmetry parameter [nondim]
+         u        , & ! term in diffuse reflectivity and transmissivity [nondim]
+         n        , & ! term in diffuse reflectivity and transmissivity [nondim]
+         lm       , & ! temporary for el [nondim]
+         mu       , & ! cosine solar zenith for either snow or water [nondim]
+         ne           ! temporary cosine of an angle for n [nondim]
 
-      real (kind=dbl_kind) :: &
-         w        , & ! dummy argument for statement function
-         uu       , & ! dummy argument for statement function
-         gg       , & ! dummy argument for statement function
-         e        , & ! dummy argument for statement function
-         f        , & ! dummy argument for statement function
-         t        , & ! dummy argument for statement function
-         et           ! dummy argument for statement function
+      real(kind=dbl_kind) :: &
+         w        , & ! dummy argument for statement function [nondim]
+         uu       , & ! dummy argument for statement function [nondim]
+         gg       , & ! dummy argument for statement function [nondim]
+         e        , & ! dummy argument for statement function [nondim]
+         f        , & ! dummy argument for statement function [nondim]
+         t        , & ! dummy argument for statement function [nondim]
+         et           ! dummy argument for statement function [nondim]
 
-      real (kind=dbl_kind) :: &
-         alp      , & ! temporary for alpha
-         gam      , & ! temporary for gamma
-         ue       , & ! temporary for u
-         arg      , & ! exponential argument
-         extins   , & ! extinction
-         amg      , & ! alp - gam
-         apg          ! alp + gam
+      real(kind=dbl_kind) :: &
+         alp      , & ! temporary for alpha [nondim]
+         gam      , & ! temporary for gamma [nondim]
+         ue       , & ! temporary for u [nondim]
+         arg      , & ! exponential argument [nondim]
+         extins   , & ! extinction [nondim]
+         amg      , & ! alp - gam [nondim]
+         apg          ! alp + gam [nondim]
 
-      integer (kind=int_kind), parameter :: &
+      integer(kind=int_kind), parameter :: &
          ngmax = 8    ! number of gaussian angles in hemisphere
 
-      real (kind=dbl_kind), dimension (ngmax) :: &
-         gauspt   , & ! gaussian angles (radians)
-         gauswt       ! gaussian weights
+      real(kind=dbl_kind), dimension(ngmax) :: &
+         gauspt   , & ! cosines of gaussian angles [nondim]
+         gauswt       ! gaussian weights [nondim]
 
       data gauspt/ &
                  .9894009_dbl_kind,  .9445750_dbl_kind, &
@@ -1855,17 +1855,17 @@ subroutine solution_dEdd0(nx_block, ny_block, &
                  .1495960_dbl_kind,  .1691565_dbl_kind, &
                  .1826034_dbl_kind,  .1894506_dbl_kind  /
 
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          ng           ! gaussian integration index
 
-      real (kind=dbl_kind) :: &
-         gwt      , & ! gaussian weight
-         swt      , & ! sum of weights
-         trn      , & ! layer transmission
-         rdr      , & ! rdir for gaussian integration
-         tdr      , & ! tdir for gaussian integration
-         smr      , & ! accumulator for rdif gaussian integration
-         smt          ! accumulator for tdif gaussian integration
+      real(kind=dbl_kind) :: &
+         gwt      , & ! gaussian weight [nondim]
+         swt      , & ! sum of weights [nondim]
+         trn      , & ! layer transmission [nondim]
+         rdr      , & ! rdir for gaussian integration [nondim]
+         tdr      , & ! tdir for gaussian integration [nondim]
+         smr      , & ! accumulator for rdif gaussian integration [nondim]
+         smt          ! accumulator for tdif gaussian integration [nondim]
 
       ! Delta-Eddington solution expressions
       alpha(w,uu,gg,e) = p75*w*uu*((c1 + gg*(c1-w))/(c1 - e*e*uu*uu))
@@ -1965,7 +1965,7 @@ subroutine solution_dEdd0(nx_block, ny_block, &
            ue   = u(ws,gs,lm)
 
            ! compute level of fresnel refraction
-           if( srftyp(i,j) < 2 ) then
+           if ( srftyp(i,j) < 2 ) then
              ! if snow over sea ice or bare sea ice, fresnel level is
              ! at base of sea ice SSL (and top of the sea ice DL); the
              ! snow SSL counts for one, then the number of snow layers,
@@ -1980,7 +1980,7 @@ subroutine solution_dEdd0(nx_block, ny_block, &
            ! sure mu0 is large enough for stable and meaningful radiation
            ! solution: .01 is like sun just touching horizon with its lower edge
 
-           mu0  = max(coszen(i,j),p01)
+           mu0 = max(coszen(i,j), p01)
 
            ! mu0n is cosine solar zenith angle used to compute the layer
            ! Delta-Eddington solution; it is initially computed to be the
@@ -1992,7 +1992,7 @@ subroutine solution_dEdd0(nx_block, ny_block, &
            ! if level k is above fresnel level and the cell is non-pond, use the
            ! non-refracted beam instead
 
-           if( srftyp(i,j) < 2 .and. k < kfrsnl ) mu0n = mu0
+           if ( srftyp(i,j) < 2 .and. k < kfrsnl ) mu0n = mu0
 
            extins = max(exp_min, exp(-lm*ts))
            ne = n(ue,extins)
@@ -2047,7 +2047,7 @@ subroutine solution_dEdd0(nx_block, ny_block, &
            ! air or snow overlies ice; we ignore refraction in ice
            ! if a melt pond overlies it:
 
-           if( k == kfrsnl ) then
+           if ( k == kfrsnl ) then
              ! compute fresnel reflection and transmission amplitudes
              ! for two polarizations: 1=perpendicular and 2=parallel to
              ! the plane containing incident, reflected and refracted rays.
@@ -2196,60 +2196,60 @@ subroutine shortwave_dEdd0_set_snow(nx_block, ny_block, &
 !
 ! !INPUT/OUTPUT PARAMETERS:
 !
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         nx_block    !< x-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         ny_block    !< y-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         icells      !< number of ice-covered grid cells
 
-      integer (kind=int_kind), dimension (nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxi       !< compressed i-index for ice-covered cells
-      integer (kind=int_kind), dimension (nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxj       !< compressed j-index for ice-covered cells
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        aice       !< concentration of ice
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        vsno       !< volume of snow
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        Tsfc       !< surface temperature
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        aice       !< concentration of ice [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        vsno       !< volume per unit area of snow [m]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        Tsfc       !< surface temperature [degC]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
-        fs         !< horizontal coverage of snow
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
+        fs         !< horizontal fractional coverage of snow [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(out) :: &
         rhosnw     !< density in snow layer [kg m-3]
-      real (kind=dbl_kind), dimension (nx_block,ny_block,nslyr), intent(out) :: &
-        rsnw       !< grain radius in snow layer (micro-meters)
+      real(kind=dbl_kind), dimension(nx_block,ny_block,nslyr), intent(out) :: &
+        rsnw       !< grain radius in snow layer [micro-meters]
 !
 !EOP
 !
 ! !LOCAL PARAMETERS:
 !
 
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          i        , & ! longitude index
          j        , & ! latitude index
          ij       , & ! horizontal index, combines i and j loops
          ks           ! snow vertical index
 
-      real (kind=dbl_kind) :: &
+      real(kind=dbl_kind) :: &
          hs  , & ! snow depth [m]
-         fT  , & ! piecewise linear function of surface temperature
-         dTs , & ! difference of Tsfc and Timelt
-         rsnw_nm ! actual used nonmelt snow grain radius (micro-meters)
+         fT  , & ! piecewise linear function of surface temperature [nondim]
+         dTs , & ! difference of Tsfc and Timelt [degC]
+         rsnw_nm ! actual used nonmelt snow grain radius [micro-meters]
 
-      real (kind=dbl_kind), parameter :: &
+      real(kind=dbl_kind), parameter :: &
          hsmin  = .0001_dbl_kind, & ! minimum allowed snow depth [m] for DE
-         hs0    = .0300_dbl_kind, & ! snow depth for transition to bare sea ice
+         hs0    = .0300_dbl_kind, & ! snow depth for transition to bare sea ice [m]
          dT_mlt    = c1, & ! change in temp to give non-melt to melt change
-                           ! in snow grain radius
-         ! units for the following are 1.e-6 m (micro-meters)
-         rsnw_fresh    =  100._dbl_kind, & ! freshly-fallen snow grain radius
-         rsnw_nonmelt  =  500._dbl_kind, & ! nonmelt snow grain radius
-         rsnw_sig      =  250._dbl_kind, & ! assumed sigma for snow grain radius
-         rsnw_melt     = 1000._dbl_kind    ! melting snow grain radius
+                           ! in snow grain radius [degC]
+         ! units for the following are 1.e-6 m [micro-meters]
+         rsnw_fresh    =  100._dbl_kind, & ! freshly-fallen snow grain radius [micro-meters]
+         rsnw_nonmelt  =  500._dbl_kind, & ! nonmelt snow grain radius [micro-meters]
+         rsnw_sig      =  250._dbl_kind, & ! assumed sigma for snow grain radius [micro-meters]
+         rsnw_melt     = 1000._dbl_kind    ! melting snow grain radius [micro-meters]
 
 !-----------------------------------------------------------------------
 
@@ -2270,18 +2270,18 @@ subroutine shortwave_dEdd0_set_snow(nx_block, ny_block, &
          i = indxi(ij)
          j = indxj(ij)
          ! set snow horizontal fraction
-         if( aice(i,j) > puny ) then
+         if ( aice(i,j) > puny ) then
            hs = vsno(i,j) / aice(i,j)
-           if( hs < hsmin ) then
+           if ( hs < hsmin ) then
              fs(i,j) = c0
-           else if( hs <= hs0 ) then
+           elseif ( hs <= hs0 ) then
              fs(i,j) = hs/hs0
            else
              fs(i,j) = c1
            endif
            ! bare ice, temperature dependence
            dTs = Timelt - Tsfc(i,j)
-           fT  = -min(dTs/dT_mlt-c1,c0)
+           fT  = -min(dTs/dT_mlt - c1, c0)
            ! tune nonmelt snow grain radius if desired: note that
            ! the sign is negative so that if R_snw is 1, then the
            ! snow grain radius is reduced and thus albedo increased.
@@ -2329,28 +2329,28 @@ subroutine shortwave_dEdd0_set_pond(nx_block, ny_block, &
 !
 ! !INPUT/OUTPUT PARAMETERS:
 !
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         nx_block    !< x-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         ny_block    !< y-block dimension
-      integer (kind=int_kind), intent(in) :: &
+      integer(kind=int_kind), intent(in) :: &
         icells      !< number of ice-covered grid cells
 
-      integer (kind=int_kind), dimension (nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxi       !< compressed i-index for ice-covered cells
-      integer (kind=int_kind), dimension (nx_block*ny_block), intent(in) :: &
+      integer(kind=int_kind), dimension(nx_block*ny_block), intent(in) :: &
         indxj       !< compressed j-index for ice-covered cells
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        aice       !< concentration of ice
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        Tsfc       !< surface temperature
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(in) :: &
-        fs         !< horizontal coverage of snow
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        aice       !< concentration of ice [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        Tsfc       !< surface temperature [degC]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(in) :: &
+        fs         !< horizontal fractional coverage of snow [nondim]
 
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
-        fp         !< pond fractional coverage (0 to 1)
-      real (kind=dbl_kind), dimension (nx_block,ny_block), intent(out) :: &
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
+        fp         !< pond fractional coverage (0 to 1) [nondim]
+      real(kind=dbl_kind), dimension(nx_block,ny_block), intent(out) :: &
         hp         !< pond depth [m]
 
 !
@@ -2359,17 +2359,17 @@ subroutine shortwave_dEdd0_set_pond(nx_block, ny_block, &
 ! !LOCAL PARAMETERS:
 !
 
-      integer (kind=int_kind) :: &
+      integer(kind=int_kind) :: &
          i   , & ! longitude index
          j   , & ! latitude index
          ij      ! horizontal index, combines i and j loops
 
-      real (kind=dbl_kind) :: &
-         fT  , & ! piecewise linear function of surface temperature
-         dTs     ! difference of Tsfc and Timelt
+      real(kind=dbl_kind) :: &
+         fT  , & ! piecewise linear function of surface temperature [nondim]
+         dTs     ! difference of Tsfc and Timelt [degC]
 
-      real (kind=dbl_kind), parameter :: &
-         dT_mlt    = c1   ! change in temp for pond fraction and depth
+      real(kind=dbl_kind), parameter :: &
+         dT_mlt    = c1   ! change in temp for pond fraction and depth [degC]
 
 !-----------------------------------------------------------------------
 
@@ -2390,7 +2390,7 @@ subroutine shortwave_dEdd0_set_pond(nx_block, ny_block, &
          if (aice(i,j) > puny) then
            ! bare ice, temperature dependence
            dTs = Timelt - Tsfc(i,j)
-           fT  = -min(dTs/dT_mlt-c1,c0)
+           fT  = -min(dTs/dT_mlt - c1, c0)
            ! pond
            fp(i,j) = 0.3_dbl_kind*fT*(c1-fs(i,j))
            hp(i,j) = 0.3_dbl_kind*fT*(c1-fs(i,j))
@@ -2400,12 +2400,17 @@ subroutine shortwave_dEdd0_set_pond(nx_block, ny_block, &
 end subroutine shortwave_dEdd0_set_pond
 
 !> Set parameters for the delta-Eddington module
-subroutine shortwave_dEdd0_set_params(R_ice_in,R_snw_in,R_pnd_in)
-        real (kind=dbl_kind), intent(in) :: R_ice_in,R_snw_in,R_pnd_in
+subroutine shortwave_dEdd0_set_params(R_ice_in, R_snw_in, R_pnd_in)
+  real(kind=dbl_kind), intent(in) :: R_ice_in !< A dreadfully documented tuning parameter for the
+                                              !! radiative propeties of sea ice [nondim]
+  real(kind=dbl_kind), intent(in) :: R_snw_in !< A dreadfully documented tuning parameter for the
+                                              !! radiative propeties of snow on sea ice [nondim]
+  real(kind=dbl_kind), intent(in) :: R_pnd_in !< A dreadfully documented tuning parameter for the
+                                              !! radiative propeties of ponds on sea ice [nondim]
 
-        R_ice = R_ice_in
-        R_snw = R_snw_in
-        R_pnd = R_pnd_in
+  R_ice = R_ice_in
+  R_snw = R_snw_in
+  R_pnd = R_pnd_in
 
 end subroutine shortwave_dEdd0_set_params
 

@@ -224,19 +224,19 @@ subroutine set_SIS_axes_info(G, IG, diag_cs, set_vertical, axes_set_name)
   if (diag_cs%index_space_axes) then
     allocate(IaxB(G%IsgB:G%IegB))
     do i=G%IsgB, G%IegB
-      Iaxb(i)=real(i)
+      Iaxb(i) = real(i)
     enddo
     allocate(iax(G%isg:G%ieg))
     do i=G%isg, G%ieg
-      iax(i)=real(i)-0.5
+      iax(i) = real(i)-0.5
     enddo
     allocate(JaxB(G%JsgB:G%JegB))
     do j=G%JsgB, G%JegB
-      JaxB(j)=real(j)
+      JaxB(j) = real(j)
     enddo
     allocate(jax(G%jsg:G%jeg))
     do j=G%jsg, G%jeg
-      jax(j)=real(j)-0.5
+      jax(j) = real(j)-0.5
     enddo
   endif
 
@@ -637,9 +637,9 @@ subroutine post_data_2d_low(diag, field, diag_cs, is_static, mask)
   elseif ( size(field,1) == cszi + 1 ) then
     isv = 1 ; iev = cszi+1 ; i_data = .false. ! Symmetric computational domain
   else
-    write (mesg,*) " peculiar size ",size(field,1)," in i-direction\n"//&
-       "does not match one of ", cszi, cszi+1, dszi, dszi+1
-    call SIS_error(FATAL,"post_SIS_data_2d_low: "//trim(diag%debug_str)//trim(mesg))
+    write(mesg,*) " peculiar size ",size(field,1)," in i-direction\n"//&
+        "does not match one of ", cszi, cszi+1, dszi, dszi+1
+    call SIS_error(FATAL, "post_SIS_data_2d_low: "//trim(diag%debug_str)//trim(mesg))
   endif
 
   if ( size(field,2) == dszj ) then
@@ -651,9 +651,9 @@ subroutine post_data_2d_low(diag, field, diag_cs, is_static, mask)
   elseif ( size(field,2) == cszj + 1 ) then
     jsv = 1 ; jev = cszj+1 ; j_data = .false. ! Symmetric computational domain
   else
-    write (mesg,*) " peculiar size ",size(field,2)," in j-direction\n"//&
-       "does not match one of ", cszj, cszj+1, dszj, dszj+1
-    call SIS_error(FATAL,"post_SIS_data_2d_low: "//trim(diag%debug_str)//trim(mesg))
+    write(mesg,*) " peculiar size ",size(field,2)," in j-direction\n"//&
+        "does not match one of ", cszj, cszj+1, dszj, dszj+1
+    call SIS_error(FATAL, "post_SIS_data_2d_low: "//trim(diag%debug_str)//trim(mesg))
   endif
 
   if ((diag%conversion_factor /= 0.) .and. (diag%conversion_factor /= 1.)) then
@@ -783,7 +783,7 @@ subroutine post_data_3d_low(diag, field, diag_cs, is_static, mask)
                                                 !! in internally scaled arbitrary units [A ~> a]
   type(SIS_diag_ctrl),   intent(in) :: diag_CS !< Structure used to regulate diagnostic output
   logical, optional, intent(in) :: is_static !< If true, this is a static field that is always offered.
-  real,    optional,target, intent(in) :: mask(:,:,:) !< If present, use this real array as the data mask [nondim]
+  real, optional, target, intent(in) :: mask(:,:,:) !< If present, use this real array as the data mask [nondim]
 
   ! Local variables
   real, dimension(:,:,:), pointer :: locfield ! The field being offered in arbitrary unscaled units [a]
@@ -820,9 +820,9 @@ subroutine post_data_3d_low(diag, field, diag_cs, is_static, mask)
   elseif ( size(field,1) == cszi + 1 ) then
     isv = 1 ; iev = cszi+1                  ! Symmetric computational domain
   else
-    write (mesg,*) " peculiar size ",size(field,1)," in i-direction\n"//&
-       "does not match one of ", cszi, cszi+1, dszi, dszi+1
-    call SIS_error(FATAL,"post_data_3d_low: "//trim(diag%debug_str)//trim(mesg))
+    write(mesg,*) " peculiar size ",size(field,1)," in i-direction\n"//&
+        "does not match one of ", cszi, cszi+1, dszi, dszi+1
+    call SIS_error(FATAL, "post_data_3d_low: "//trim(diag%debug_str)//trim(mesg))
   endif
 
   if ( size(field,2) == dszj ) then
@@ -834,9 +834,9 @@ subroutine post_data_3d_low(diag, field, diag_cs, is_static, mask)
   elseif ( size(field,2) == cszj + 1 ) then
     jsv = 1 ; jev = cszj+1                  ! Symmetric computational domain
   else
-    write (mesg,*) " peculiar size ",size(field,2)," in j-direction\n"//&
-       "does not match one of ", cszj, cszj+1, dszj, dszj+1
-    call SIS_error(FATAL,"post_data_3d_low: "//trim(diag%debug_str)//trim(mesg))
+    write(mesg,*) " peculiar size ",size(field,2)," in j-direction\n"//&
+        "does not match one of ", cszj, cszj+1, dszj, dszj+1
+    call SIS_error(FATAL, "post_data_3d_low: "//trim(diag%debug_str)//trim(mesg))
   endif
 
   ks = lbound(field,3) ; ke = ubound(field,3)
@@ -932,7 +932,7 @@ subroutine enable_SIS_averages(time_int, time_end, diag_CS, T_to_s)
                                              !! that are offered are valid [T ~> s].
   type(time_type), intent(in)    :: time_end !< The end time of the valid interval.
   type(SIS_diag_ctrl), intent(inout) :: diag_CS  !< A structure that is used to regulate diagnostic output
-  real,  optional, intent(in)    :: T_to_s   !< A conversion factor for time_int to [s].
+  real,  optional, intent(in)    :: T_to_s   !< A conversion factor for time_int to seconds [s T-1 ~> 1].
 ! This subroutine enables the accumulation of time averages over the specified time interval.
 
   if (present(T_to_s)) then
@@ -1377,16 +1377,16 @@ subroutine attach_cell_methods(id, axes, ostring, cell_methods, x_cell_method, y
         call get_MOM_diag_axis_name(axes%handles(1), axis_name)
         call MOM_diag_field_add_attribute(id, 'cell_methods', trim(axis_name)//':'//trim(x_cell_method))
         ostring = trim(adjustl(ostring))//' '//trim(axis_name)//':'//trim(x_cell_method)
-        if (trim(x_cell_method)=='mean') x_mean=.true.
-        if (trim(x_cell_method)=='sum') x_sum=.true.
+        if (trim(x_cell_method)=='mean') x_mean = .true.
+        if (trim(x_cell_method)=='sum') x_sum = .true.
       endif
     else
       if (len(trim(axes%x_cell_method))>0) then
         call get_MOM_diag_axis_name(axes%handles(1), axis_name)
         call MOM_diag_field_add_attribute(id, 'cell_methods', trim(axis_name)//':'//trim(axes%x_cell_method))
         ostring = trim(adjustl(ostring))//' '//trim(axis_name)//':'//trim(axes%x_cell_method)
-        if (trim(axes%x_cell_method)=='mean') x_mean=.true.
-        if (trim(axes%x_cell_method)=='sum') x_sum=.true.
+        if (trim(axes%x_cell_method)=='mean') x_mean = .true.
+        if (trim(axes%x_cell_method)=='sum') x_sum = .true.
       endif
     endif
     if (present(y_cell_method)) then
@@ -1394,16 +1394,16 @@ subroutine attach_cell_methods(id, axes, ostring, cell_methods, x_cell_method, y
         call get_MOM_diag_axis_name(axes%handles(2), axis_name)
         call MOM_diag_field_add_attribute(id, 'cell_methods', trim(axis_name)//':'//trim(y_cell_method))
         ostring = trim(adjustl(ostring))//' '//trim(axis_name)//':'//trim(y_cell_method)
-        if (trim(y_cell_method)=='mean') y_mean=.true.
-        if (trim(y_cell_method)=='sum') y_sum=.true.
+        if (trim(y_cell_method)=='mean') y_mean = .true.
+        if (trim(y_cell_method)=='sum') y_sum = .true.
       endif
     else
       if (len(trim(axes%y_cell_method))>0) then
         call get_MOM_diag_axis_name(axes%handles(2), axis_name)
         call MOM_diag_field_add_attribute(id, 'cell_methods', trim(axis_name)//':'//trim(axes%y_cell_method))
         ostring = trim(adjustl(ostring))//' '//trim(axis_name)//':'//trim(axes%y_cell_method)
-        if (trim(axes%y_cell_method)=='mean') y_mean=.true.
-        if (trim(axes%y_cell_method)=='sum') y_sum=.true.
+        if (trim(axes%y_cell_method)=='mean') y_mean = .true.
+        if (trim(axes%y_cell_method)=='sum') y_sum = .true.
       endif
     endif
     if (x_mean .and. y_mean) then
@@ -1886,7 +1886,7 @@ end subroutine SIS_diag_mediator_init
 subroutine diag_masks_set(G, IG, missing_value, diag_cs)
   type(SIS_hor_grid_type), target, intent(in)    :: G   !< The horizontal grid type
   type(ice_grid_type),             intent(in)    :: IG  !< The sea-ice specific grid type
-  real,                            intent(in)    :: missing_value !< A fill value for missing points
+  real,                            intent(in)    :: missing_value !< A fill value for missing points [arbitrary]
   type(SIS_diag_ctrl),             intent(inout) :: diag_cs !< A structure that is used to regulate diagnostic output
 
   ! Local variables
@@ -2022,14 +2022,14 @@ function i2s(a, n_in)
 
   ! Local variables
   character(len=15) :: i2s_temp
-  integer :: i,n
+  integer :: i, n
 
   n = size(a)
   if (present(n_in)) n = n_in
 
   i2s = ''
-  do i=1,min(n,3)
-    write (i2s_temp, '(I4.4)') a(i)
+  do i = 1, min(n, 3)
+    write(i2s_temp, '(I4.4)') a(i)
     i2s = trim(i2s) //'_'// trim(i2s_temp)
   enddo
   i2s = adjustl(i2s)

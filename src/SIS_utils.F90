@@ -30,13 +30,13 @@ contains
 !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~!
 !> get_avg calculates an area weighted average over some or all thickness categories
 subroutine get_avg(x, cn, avg, wtd)
-  real, dimension(:,:,:), intent(in)  :: x   !< The field to average
-  real, dimension(:,:,:), intent(in)  :: cn  !< The concentration of each thickness category
-  real, dimension(:,:),   intent(out) :: avg !< The area-weighted average of x
+  real, dimension(:,:,:), intent(in)  :: x   !< The field to average, in arbitrary units [A ~> a]
+  real, dimension(:,:,:), intent(in)  :: cn  !< The concentration of each thickness category [nondim]
+  real, dimension(:,:),   intent(out) :: avg !< The area-weighted average of x [A ~> a]
   logical,      optional, intent(in)  :: wtd !< Take a weighted average over the ice-covered area
                                              !! as opposed to averaging over the full cell areas
 
-  real, dimension(size(x,1),size(x,2)) :: wts
+  real, dimension(size(x,1),size(x,2)) :: wts ! The sum of weights in each cell [nondim]
   logical :: do_wt
   integer :: i, j, k, ni, nj, nk
 
@@ -89,8 +89,8 @@ subroutine ice_line(Time, cn_ocn, sst, G)
   real, dimension(G%isd:G%ied,G%jsd:G%jed), &
                            intent(in) :: sst  !< The sea surface temperature [C ~> degC].
 
-  real, dimension(G%isc:G%iec,G%jsc:G%jec) :: x
-  real :: gx(3)
+  real, dimension(G%isc:G%iec,G%jsc:G%jec) :: x ! The area of cells with more than 15% ice [m2]
+  real :: gx(3) ! The ice extent in the two hemispheres [1e12 m2] and global mean SST [degC]
   integer :: year !< The current model year
   integer :: day  !< The current model year-day
   integer :: second !< The second of the day
@@ -99,9 +99,9 @@ subroutine ice_line(Time, cn_ocn, sst, G)
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec
 
   call get_date(Time, year, mon, day, hr, min, second)
-  call get_time(Time-set_date(year,1,1,0,0,0), second, day)
+  call get_time(Time-set_date(year, 1, 1, 0, 0, 0), second, day)
 
-  if (.not.(second==0 .and. mod(day,5)==0) ) return
+  if (.not.(second == 0 .and. mod(day, 5) == 0) ) return
 
   do n=-1,1,2
     do j=jsc,jec ; do i=isc,iec
@@ -116,7 +116,7 @@ subroutine ice_line(Time, cn_ocn, sst, G)
   !
   ! print info every 5 days
   !
-  if ( is_root_pe() .and. second==0 .and. mod(day,5)==0 ) &
+  if ( is_root_pe() .and. second == 0 .and. mod(day, 5) == 0 ) &
     print '(a,2I4,3F10.5)','ICE y/d (SH_ext NH_ext SST):', year, day, gx
 end subroutine ice_line
 
@@ -125,22 +125,24 @@ end subroutine ice_line
 !!            and offers it for diagnostic output.
 subroutine post_avg_3d(id, val, part, diag, G, mask, scale, offset, wtd)
   integer,                 intent(in) :: id   !< The ID for this diagnostic
-  real, dimension(:,:,:),  intent(in) :: val  !< The field to average
-  real, dimension(:,:,:),  intent(in) :: part !< The fractional coverage of each category
+  real, dimension(:,:,:),  intent(in) :: val  !< The field to average, in arbitrary units [A ~> a]
+  real, dimension(:,:,:),  intent(in) :: part !< The fractional coverage of each category [nondim]
   type(SIS_diag_ctrl),     intent(in) :: diag !< A structure that is used to regulate diagnostic output
   type(SIS_hor_grid_type), &
                  optional, intent(in) :: G   !< The horizontal grid type
   real, dimension(:,:), &
-                 optional, intent(in) :: mask !< A mask to use for the diagnostic
-  real,          optional, intent(in) :: scale !< A multiplicative scaling factor for the diagnostic
-  real,          optional, intent(in) :: offset !< An additive offset for the diagnostic
+                 optional, intent(in) :: mask !< A mask to use for the diagnostic [nondim]
+  real,          optional, intent(in) :: scale !< A multiplicative scaling factor for the diagnostic [a A-1 ~> 1]
+  real,          optional, intent(in) :: offset !< An additive offset for the diagnostic [a]
   logical,       optional, intent(in) :: wtd !< Take a weighted average over the ice-covered area
                                              !! as opposed to averaging over the full cell areas
   ! This subroutine determines the average of a quantity across thickness
   ! categories and does a send data on it.
 
-  real :: avg(size(val,1),size(val,2)), wts(size(val,1),size(val,2))
-  real :: scl, off
+  real :: avg(size(val,1),size(val,2))  ! The running sum used for the mean value, then the mean [a]
+  real :: wts(size(val,1),size(val,2))  ! The sum of the fractional areas used for weighting the mean [nondim]
+  real :: scl   ! A multiplicative scaling factor for the diagnostic [a A-1 ~> 1]
+  real :: off   ! An additive offset for the diagnostic [a]
   logical :: do_wt
   integer :: i, j, k, ni, nj, nk, is, ie, js, je
 
@@ -154,26 +156,26 @@ subroutine post_avg_3d(id, val, part, diag, G, mask, scale, offset, wtd)
 
   if (present(G)) then  ! Account for the fact that arrays here start at 1.
     if ((ni == G%isc-G%iec + 1) .or. (ni == G%isc-G%iec + 2)) then
-      is = 1; ie = ni  ! These arrays have no halos.
+      is = 1 ; ie = ni  ! These arrays have no halos.
     elseif (ni == G%ied-(G%isd-1)) then  ! Arrays have halos.
       is = G%isc - (G%isd-1) ; ie = G%iec - (G%isd-1)
     elseif (ni == G%ied-(G%isd-1)+1) then ! Symmetric arrays with halos.
       is = G%isc - (G%isd-1) ; ie = G%iec - (G%isd-1) + 1
     else
-      call SIS_error(FATAL,"post_avg: peculiar size in i-direction")
+      call SIS_error(FATAL, "post_avg: peculiar size in i-direction")
     endif
 
     if ((nj == G%jsc-G%jec + 1) .or. (nj == G%jsc-G%jec + 2)) then
-      js = 1; je = nj  ! These arrays have no halos.
+      js = 1 ; je = nj  ! These arrays have no halos.
     elseif (nj == G%jed-(G%jsd-1)) then  ! Arrays have halos
       js = G%jsc - (G%jsd-1) ; je = G%jec - (G%jsd-1)
     elseif (nj == G%jed-(G%jsd-1)+1) then ! Symmetric arrays with halos.
       js = G%jsc - (G%jsd-1) ; je = G%jec - (G%jsd-1) + 1
     else
-      call SIS_error(FATAL,"post_avg: peculiar size in j-direction")
+      call SIS_error(FATAL, "post_avg: peculiar size in j-direction")
     endif
   else
-    is = 1; ie = ni ; js = 1 ; je = nj
+    is = 1 ; ie = ni ; js = 1 ; je = nj
   endif
 
   scl = 1.0 ; if (present(scale)) scl = scale
@@ -209,22 +211,25 @@ end subroutine post_avg_3d
 !!            and offers it for diagnostic output.
 subroutine post_avg_4d(id, val, part, diag, G, mask, scale, offset, wtd)
   integer,                  intent(in) :: id   !< The ID for this diagnostic
-  real, dimension(:,:,:,:), intent(in) :: val  !< The field to average
-  real, dimension(:,:,:),   intent(in) :: part !< The fractional coverage of each category
+  real, dimension(:,:,:,:), intent(in) :: val  !< The field to average, in arbitrary units [A ~> a]
+  real, dimension(:,:,:),   intent(in) :: part !< The fractional coverage of each category [nondim]
   type(SIS_diag_ctrl),      intent(in) :: diag !< A structure that is used to regulate diagnostic output
   type(SIS_hor_grid_type), &
                   optional, intent(in) :: G   !< The horizontal grid type
   real, dimension(:,:), &
-                  optional, intent(in) :: mask !< A mask to use for the diagnostic
-  real,           optional, intent(in) :: scale !< A multiplicative scaling factor for the diagnostic
-  real,           optional, intent(in) :: offset !< An additive offset for the diagnostic
+                  optional, intent(in) :: mask !< A mask to use for the diagnostic [nondim]
+  real,           optional, intent(in) :: scale !< A multiplicative scaling factor for the diagnostic [a A-1 ~> 1]
+  real,           optional, intent(in) :: offset !< An additive offset for the diagnostic [a]
   logical,        optional, intent(in) :: wtd !< Take a weighted average over the ice-covered area
                                               !! as opposed to averaging over the full cell areas
   ! This subroutine determines the average of a quantity across thickness
   ! categories and does a send data on it.
 
-  real :: avg(size(val,1),size(val,2)), wts(size(val,1),size(val,2))
-  real :: scl, off, I_nLay
+  real :: avg(size(val,1),size(val,2))  ! The running sum used for the mean value, then the mean [a]
+  real :: wts(size(val,1),size(val,2))  ! The sum of the fractional areas used for weighting the mean [nondim]
+  real :: scl   ! A multiplicative scaling factor for the diagnostic [a A-1 ~> 1]
+  real :: off   ! An additive offset for the diagnostic [a]
+  real :: I_nLay ! The inverse of the number of vertical layers [nondim]
   logical :: do_wt
   integer :: i, j, k, L, ni, nj, nk, nLay, is, ie, js, je
 
@@ -238,26 +243,26 @@ subroutine post_avg_4d(id, val, part, diag, G, mask, scale, offset, wtd)
 
   if (present(G)) then  ! Account for the fact that arrays here start at 1.
     if ((ni == G%isc-G%iec + 1) .or. (ni == G%isc-G%iec + 2)) then
-      is = 1; ie = ni  ! These arrays have no halos.
+      is = 1 ; ie = ni  ! These arrays have no halos.
     elseif (ni == G%ied-(G%isd-1)) then  ! Arrays have halos.
       is = G%isc - (G%isd-1) ; ie = G%iec - (G%isd-1)
     elseif (ni == G%ied-(G%isd-1)+1) then ! Symmetric arrays with halos.
       is = G%isc - (G%isd-1) ; ie = G%iec - (G%isd-1) + 1
     else
-      call SIS_error(FATAL,"post_avg: peculiar size in i-direction")
+      call SIS_error(FATAL, "post_avg: peculiar size in i-direction")
     endif
 
     if ((nj == G%jsc-G%jec + 1) .or. (nj == G%jsc-G%jec + 2)) then
-      js = 1; je = nj  ! These arrays have no halos.
+      js = 1 ; je = nj  ! These arrays have no halos.
     elseif (nj == G%jed-(G%jsd-1)) then  ! Arrays have halos
       js = G%jsc - (G%jsd-1) ; je = G%jec - (G%jsd-1)
     elseif (nj == G%jed-(G%jsd-1)+1) then ! Symmetric arrays with halos.
       js = G%jsc - (G%jsd-1) ; je = G%jec - (G%jsd-1) + 1
     else
-      call SIS_error(FATAL,"post_avg: peculiar size in j-direction")
+      call SIS_error(FATAL, "post_avg: peculiar size in j-direction")
     endif
   else
-    is = 1; ie = ni ; js = 1 ; je = nj
+    is = 1 ; ie = ni ; js = 1 ; je = nj
   endif
 
   scl = 1.0 ; if (present(scale)) scl = scale
@@ -349,7 +354,7 @@ end subroutine ice_grid_chksum
 
 !> Return .true. if x is a NaN, and .false. otherwise.
 function is_NaN(x)
-  real, intent(in) :: x !< The number to evaluate if it is a NaN
+  real, intent(in) :: x !< The number to evaluate if it is a NaN [arbitrary]
   logical :: is_nan !< Returned as true if x is a NaN and false otherwise
 ! This subroutine returns .true. if x is a NaN, and .false. otherwise.
 

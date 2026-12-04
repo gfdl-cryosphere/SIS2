@@ -143,8 +143,8 @@ integer :: iceClock
 integer :: ice_clock_slow, ice_clock_fast, ice_clock_exchange
 !!@}
 
-integer, parameter :: REDIST=2 !< Redistribute for exchange
-integer, parameter :: DIRECT=3 !< Use direct exchange
+integer, parameter :: REDIST = 2 !< Redistribute for exchange
+integer, parameter :: DIRECT = 3 !< Use direct exchange
 
 contains
 
@@ -631,7 +631,6 @@ subroutine set_ocean_top_fluxes(Ice, IST, IOF, FIA, OSS, G, US, IG, sCS)
   type(ice_grid_type),        intent(in)    :: IG  !< The sea-ice specific grid type
   type(SIS_slow_CS),          intent(in)    :: sCS !< The slow ice control structure
 
-  real :: I_count
   integer :: i, j, k, isc, iec, jsc, jec, m, n
   integer :: i2, j2, i_off, j_off, ncat, NkIce
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec
@@ -767,7 +766,6 @@ subroutine set_ocean_top_dyn_fluxes(Ice, IOF, FIA, G, US, sCS)
   type(unit_scale_type),      intent(in)    :: US  !< A structure with unit conversion factors
   type(SIS_slow_CS),          intent(in)    :: sCS !< The slow ice control structure
 
-  real :: I_count
   integer :: i, j, k, isc, iec, jsc, jec
   integer :: i2, j2, i_off, j_off, ind
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec
@@ -936,7 +934,7 @@ subroutine unpack_ocn_ice_bdry(OIB, OSS, ITV, G, US, specified_ice, ocean_fields
                                                                 !! related to passive tracers.
 
   real, dimension(G%isd:G%ied, G%jsd:G%jed) :: u_nonsym, v_nonsym ! Nonsymmetric velocities [L T-1 ~> m s-1]
-  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin
+  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin [degK]
   logical :: Cgrid_ocn
   integer :: i, j, k, m, n, i2, j2, k2, isc, iec, jsc, jec, i_off, j_off, index
   integer :: isd, ied, jsd, jed
@@ -1093,12 +1091,12 @@ subroutine set_ice_surface_state(Ice, IST, OSS, Rad, FIA, G, US, IG, fCS)
                                           ! absorbed in each of the ice layers, <=1, [nondim].
   real, dimension(size(FIA%flux_sw_top,4)) :: &
     albedos        ! The albedos for the various wavelength and direction bands
-                   ! for the current partition, non-dimensional and 0 to 1.
+                   ! for the current partition [nondim], 0 to 1.
   real :: u, v     ! Ice velocity components [m s-1]
 
   integer :: i, j, k, m, n, i2, j2, k2, isc, iec, jsc, jec, ncat, i_off, j_off
   integer :: index
-  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin
+  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin [degK]
 
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec ; ncat = IG%CatIce
   i_off = LBOUND(Ice%t_surf,1) - G%isc ; j_off = LBOUND(Ice%t_surf,2) - G%jsc
@@ -1337,7 +1335,7 @@ subroutine set_fast_ocean_sfc_properties( Atmos_boundary, Ice, IST, Rad, FIA, &
   type(time_type),               intent(in)    :: Time_start !< The start of the time covered by this call
   type(time_type),               intent(in)    :: Time_end   !< The end of the time covered by this call
 
-  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin
+  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin [degK]
   logical :: coszen_changed
   integer :: i, j, k, i2, j2, k2, i3, j3, isc, iec, jsc, jec, ncat
   integer :: io_A, jo_A, io_I, jo_I  ! Offsets for indexing conventions.
@@ -1348,8 +1346,8 @@ subroutine set_fast_ocean_sfc_properties( Atmos_boundary, Ice, IST, Rad, FIA, &
   io_I = LBOUND(Ice%t_surf,1) - G%isc
   jo_I = LBOUND(Ice%t_surf,2) - G%jsc
 
-  call compute_ocean_roughness (Ice%ocean_pt, Atmos_boundary%u_star(:,:,1), Ice%rough_mom(:,:,1), &
-                                Ice%rough_heat(:,:,1), Ice%rough_moist(:,:,1)  )
+  call compute_ocean_roughness(Ice%ocean_pt, Atmos_boundary%u_star(:,:,1), Ice%rough_mom(:,:,1), &
+                               Ice%rough_heat(:,:,1), Ice%rough_moist(:,:,1)  )
 
   ! Update publicly visible ice_data_type variables..
   coszen_changed = .false.
@@ -1369,7 +1367,7 @@ subroutine set_fast_ocean_sfc_properties( Atmos_boundary, Ice, IST, Rad, FIA, &
 
   ! coszen has changed if we are using the specified ice mode
   if (associated(Ice%sCS)) then
-    if(Ice%sCS%specified_ice) coszen_changed = .true.
+    if (Ice%sCS%specified_ice) coszen_changed = .true.
   endif
   ! set_ocean_albedo only needs to be called if do_sun_angle_for_alb is true or
   ! if the coupled model's radiation timestep is shorter than the slow coupling
@@ -1392,10 +1390,11 @@ subroutine set_ocean_albedo_from_astronomy(Ice, G, Time_start, Time_end)
   type(time_type),         intent(in)    :: Time_end   !< The end of the time covered by this call
 
   real, dimension(G%isc:G%iec,G%jsc:G%jec) :: &
-    dummy, &  ! A dummy array that is not used again.
+    dummy, &  ! A dummy array that is not used again [nondim]
     cosz_alb  ! The cosine of the solar zenith angle for calculating albedo [nondim].
-  real :: rad
-  real :: rrsun_dt_ice
+  real :: rad ! A conversion factor from degrees to radians [rad degree-1]
+  real :: rrsun_dt_ice  ! The earth-sun distance (r) relative to the semi-major axis of the orbital
+                        ! ellipse (a), calculated as (a/r)**2 [nondim]. This is not used here.
   type(time_type) :: dT_ice   ! The time interval for this update.
   integer :: i, j, isc, iec, jsc, jec
 
@@ -1422,9 +1421,9 @@ subroutine set_ocean_albedo_from_coszen(Ice, G, coszen)
   type(ice_data_type),     intent(inout) :: Ice !< The publicly visible ice data type.
   type(SIS_hor_grid_type), intent(inout) :: G   !< The horizontal grid type
   real, dimension(G%isd:G%ied, G%jsd:G%jed), &
-                           intent(in)    :: coszen !< Cosine of the solar zenith angle for this step
+                           intent(in)    :: coszen !< Cosine of the solar zenith angle for this step [nondim]
 
-  real :: rad
+  real :: rad   ! A conversion factor from degrees to radians [rad degree-1]
   integer :: i, j, isc, iec, jsc, jec
 
   isc = G%isc ; iec = G%iec ; jsc = G%jsc ; jec = G%jec
@@ -1458,16 +1457,19 @@ subroutine fast_radiation_diagnostics(ABT, Ice, IST, Rad, FIA, G, US, IG, CS, &
   type(time_type),         intent(in)    :: Time_start !< The start time of the diagnostics in this call
   type(time_type),         intent(in)    :: Time_end   !< The end time of the diagnostics in this call
 
-  real, dimension(G%isd:G%ied, G%jsd:G%jed) :: tmp_diag, sw_dn, net_sw, avg_alb
+  real :: tmp_diag(G%isd:G%ied, G%jsd:G%jed) ! A diagnostic of the fractional absorption of heat fluxes [nondim]
+  real :: sw_dn(G%isd:G%ied, G%jsd:G%jed)  ! The downward shortwave radiation summed over radiation bands [W m-2]
+  real :: net_sw(G%isd:G%ied, G%jsd:G%jed) ! The net downward shortwave radiation summed over radiation bands [W m-2]
+  real :: avg_alb(G%isd:G%ied, G%jsd:G%jed)  ! The band-averaged albedo [nondim]
   real, dimension(G%isd:G%ied, G%jsd:G%jed,size(FIA%flux_sw_dn,3)) :: &
     sw_dn_bnd  ! The downward shortwave radiation by frequency and angular band
                ! averaged over all of the ice thickness categories [W m-2].
   real, dimension(G%isd:G%ied) :: Tskin_avg ! Average skin temperature [C ~> degC]
-  real, dimension(G%isd:G%ied) :: ice_conc
-  real :: dt_diag
+  real, dimension(G%isd:G%ied) :: ice_conc  ! The ice concentration summed over categories [nondim]
+  real :: dt_diag  ! The time interval for this diagnostic [s]
   real    :: Stefan ! The Stefan-Boltzmann constant [W m-2 degK-4] as used for
                     ! strictly diagnostic purposes.
-  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin
+  real, parameter :: T_0degC = 273.15 ! 0 degrees C in Kelvin [degK]
   integer :: i, j, k, m, i2, j2, k2, i3, j3, isc, iec, jsc, jec, ncat, NkIce
   integer :: b
   integer :: io_A, jo_A, io_I, jo_I  ! Offsets for indexing conventions.
@@ -1618,10 +1620,19 @@ subroutine add_diurnal_SW(ABT, G, Time_start, Time_end)
   type(time_type),               intent(in)    :: Time_start !< The start time for this step.
   type(time_type),               intent(in)    :: Time_end   !< The ending time for this step.
 
-  real :: diurnal_factor, time_since_ae, rad
-  real :: fracday_dt, fracday_day
-  real :: cosz_day, cosz_dt, rrsun_day, rrsun_dt
-  type(time_type) :: dt_here
+  real :: diurnal_factor  ! A scaling factor to translate the daily mean shortwave into the average
+                          ! value over this time period with a synthetic diurnal cycle [nondim]
+  real :: time_since_ae   ! Time since the autumnal equinox in radians where 1 year is 2*pi [rad]
+  real :: rad             ! A conversion factor from degrees to radians [rad degree-1]
+  real :: fracday_dt      ! Daylight fraction of the time interval [nondim]
+  real :: fracday_day     ! Daylight fraction averaged over the whole day [nondim]
+  real :: cosz_day        ! The cosine of the solar zenith angle averaged over the whole day [nondim]
+  real :: cosz_dt         ! The cosine of the solar zenith angle averaged over the time interval [nondim]
+  real :: rrsun_day       ! The square of the distance to the sun normalized by its mean averaged
+                          ! over the whole day [nondim]
+  real :: rrsun_dt        ! The square of the distance to the sun normalized by its mean averaged
+                          ! over the whole time interval [nondim]
+  type(time_type) :: dt_here  ! The timestep used here, expressed as a time type
 
   integer :: i, j, k, i2, j2, isc, iec, jsc, jec, ncat, i_off, j_off
 
@@ -1648,7 +1659,7 @@ subroutine add_diurnal_SW(ABT, G, Time_start, Time_end)
 
     call diurnal_solar(G%geoLatT(i,j)*rad, G%geoLonT(i,j)*rad, Time_start, cosz=cosz_dt, &
                        fracday=fracday_dt, rrsun=rrsun_dt, dt_time=dt_here)
-    call daily_mean_solar (G%geoLatT(i,j)*rad, time_since_ae, cosz_day, fracday_day, rrsun_day)
+    call daily_mean_solar(G%geoLatT(i,j)*rad, time_since_ae, cosz_day, fracday_day, rrsun_day)
     diurnal_factor = cosz_dt*fracday_dt*rrsun_dt / &
                      max(1e-30, cosz_day*fracday_day*rrsun_day)
 
@@ -1709,8 +1720,7 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
 
   ! This include declares and sets the variable "version".
 # include "version_variable.h"
-  real :: enth_spec_snow, enth_spec_ice
-  real :: pi ! pi = 3.1415926... calculated as 4*atan(1)
+  real :: pi ! pi = 3.1415926... calculated as 4*atan(1) [nondim]
   integer :: i, j, k, l, i2, j2, k2, i_off, j_off, n
   integer :: isc, iec, jsc, jec, nCat_dflt
   character(len=120) :: restart_file, fast_rest_file
@@ -1740,8 +1750,8 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
   real :: heat_rough_ice ! heat roughness length [m].
   real :: dt_Rad_real    ! The radiation timestep [s].
   type(time_type) :: dt_Rad ! The radiation timestep, used initializing albedos.
-  real :: rad            ! The conversion factor from degrees to radians.
-  real :: rrsun          ! An unused temporary factor related to the Earth-sun distance.
+  real :: rad            ! The conversion factor from degrees to radians [rad degree-1]
+  real :: rrsun          ! An unused temporary factor related to the Earth-sun distance [nondim]
 
   ! Parameters that properly belong exclusively to ice_thm.
   real :: massless_ice_enth, massless_snow_enth ! Enthalpy fill values [Q ~> J kg-1]
@@ -1750,15 +1760,16 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
   logical :: do_IS
 
   real, allocatable, dimension(:,:) :: &
-    h_ice_input, dummy   ! Temporary arrays.
+    h_ice_input, &       ! Specified ice thicknesses [m]
+    dummy                ! A dummy array that is not used again [nondim]
   real, allocatable, dimension(:,:) :: &
-    str_x, str_y, stress_mag ! Temporary stress arrays
+    str_x, str_y, stress_mag ! Temporary stress arrays [Pa]
 
   real :: g_Earth        !   The gravitational acceleration [L2 Z-1 T-2 ~> m s-2].
   real :: ice_rel_salin  ! The initial bulk salinity of sea-ice relative to the
                          ! salinity of the water from which it formed [nondim].
   real :: coszen_IC      ! A constant value that is used to initialize
-                         ! coszen if it is not read from a restart file, or a
+                         ! coszen if it is not read from a restart file [nondim], or a
                          ! negative number to use the time and geometry.
   real :: rho_ice        ! The nominal density of sea ice [R ~> kg m-3].
   real :: rho_snow       ! The nominal density of snow [R ~> kg m-3].
@@ -1769,7 +1780,7 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
                          ! depth of the reported value of t_ocn.
   real :: opm_dflt       ! The default value for ocean_part_min, which is the
                          ! minimum value for the fractional open-ocean
-                         ! area.  With redo_fast_update, this is set to 1e-40 so
+                         ! area [nondim].  With redo_fast_update, this is set to 1e-40 so
                          ! that the open ocean fluxes can be used in
                          ! interpolation across categories; otherwise it is 0
                          ! to reduce the number of categories being evaluated.
@@ -1832,7 +1843,7 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
   logical :: allow_carbon_flux_exchange ! If true, allow carbon fluxes between the ocean, ice, and atmosphere.
 
   real,  allocatable, dimension(:) :: &
-    hlim_vals                 ! List of lower limits on ice thickness categories.
+    hlim_vals   ! List of lower limits on ice thickness categories [L ~> m] !### These units are inappropriate
   logical :: Verona
   logical :: split_fast_slow_flag
   logical :: read_aux_restart
@@ -2054,7 +2065,7 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
                  "If =1, write the geometry and vertical grid files only for "//&
                  "a new simulation. If =2, always write the geometry and "//&
                  "vertical grid files. Other values are invalid.", default=1)
-  if (write_geom<0 .or. write_geom>2) call SIS_error(FATAL,"SIS2: "//&
+  if (write_geom<0 .or. write_geom>2) call SIS_error(FATAL, "SIS2: "//&
          "WRITE_GEOM must be equal to 0, 1 or 2.")
   call get_param(param_file, "MOM", "INTERPOLATE_FLUXES", interp_fluxes, &
                  "If true, interpolate a linearized version of the fast "//&
@@ -2105,7 +2116,7 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
   if (uppercase(stagger(1:1)) == 'A') then ; Ice%flux_uv_stagger = AGRID
   elseif (uppercase(stagger(1:1)) == 'B') then ; Ice%flux_uv_stagger = BGRID_NE
   elseif (uppercase(stagger(1:1)) == 'C') then ; Ice%flux_uv_stagger = CGRID_NE
-  else ; call SIS_error(FATAL,"ice_model_init: ICE_OCEAN_STRESS_STAGGER = "//&
+  else ; call SIS_error(FATAL, "ice_model_init: ICE_OCEAN_STRESS_STAGGER = "//&
                         trim(stagger)//" is invalid.") ; endif
   Ice%Time = Time
 
@@ -2335,6 +2346,7 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
         call get_param(param_file, mdl, "HLIM_VALS", hlim_string, &
                      "This sets the list of lower limits on the ice thickness "//&
                      "categories.", default="1.0e-10, 0.1, 0.3, 0.7, 1.1, 1.5, 2.0, 2.5")
+        !### I think that the factor of US%m_to_L here is wrong.
         hlim_vals = extract_real(hlim_string, ',', CatIce) * US%m_to_L
       endif
       call initialize_ice_categories(Ice%fCS%IG, Rho_ice, US, param_file, hLim_vals=hlim_vals)
@@ -2430,6 +2442,9 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
 
       call rescale_ice_state_restart_fields(sIST, sG, US, sIG, Rho_ice, Rho_snow)
       sIG%H_to_kg_m2 = 1.0
+
+      if (Ice%sCS%debug) &
+        call IST_chksum("ice_model_init: After restore_SIS_state", sIST, sG, US, sIG)
 
       if ((.not.query_initialized(Ice%Ice_restart, 'enth_ice')) .or. &
           (.not.query_initialized(Ice%Ice_restart, 'enth_snow')) .or. &
@@ -2587,6 +2602,11 @@ subroutine ice_model_init(Ice, Time_Init, Time, Time_step_fast, Time_step_slow, 
     endif
 
     ! The slow physical ice properties do not change after this point.
+
+    ! This checksum is taken after all of the post-restart corrections have been applied, so
+    ! that any modifications made to the restored state are visible in the debugging output.
+    if (is_restart .and. Ice%sCS%debug) &
+      call IST_chksum("ice_model_init: After ice state corrections", sIST, sG, US, sIG)
 
     if (Ice%sCS%redo_fast_update) then
       call SIS_fast_thermo_init(Ice%sCS%Time, sG, sIG, param_file, Ice%sCS%diag, &
@@ -2841,15 +2861,15 @@ subroutine ice_model_end(Ice)
       call dealloc_simple_OSS(Ice%fCS%sOSS)
       call SIS_hor_grid_end(Ice%fCS%G)
     else
-      if (.not.associated(Ice%fCS%IST,Ice%sCS%IST)) then
+      if (.not.associated(Ice%fCS%IST, Ice%sCS%IST)) then
         call dealloc_IST_arrays(Ice%fCS%IST)
         deallocate(Ice%fCS%IST)
       endif
-      if (.not.associated(Ice%fCS%FIA,Ice%sCS%FIA)) &
+      if (.not.associated(Ice%fCS%FIA, Ice%sCS%FIA)) &
         call dealloc_fast_ice_avg(Ice%fCS%FIA)
-      if (.not.associated(Ice%fCS%sOSS,Ice%sCS%sOSS)) &
+      if (.not.associated(Ice%fCS%sOSS, Ice%sCS%sOSS)) &
         call dealloc_simple_OSS(Ice%fCS%sOSS)
-      if (.not.associated(Ice%fCS%G,Ice%sCS%G)) &
+      if (.not.associated(Ice%fCS%G, Ice%sCS%G)) &
         call SIS_hor_grid_end(Ice%fCS%G)
     endif
 

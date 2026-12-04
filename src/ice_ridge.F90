@@ -52,7 +52,7 @@ type, public :: ice_ridging_CS ; private
                               !! itd_cleanup for us.
   do_rebin = .false.          !< .true. = call icepack_step_ridge such that it calls
                               !! rebin for us.
-  real :: mu_rdg = 3.0 !< e-folding scale of ridged ice, new_rdg_partic (m^0.5)
+  real :: mu_rdg = 3.0        !< e-folding scale of ridged ice, new_rdg_partic [m^0.5]
   real :: area_underflow = 0.0 !< a non-dimesional fractional area underflow limit for the sea-ice
                                !! ridging scheme [nondim]. This is defaulted to zero, but a reasonable
                                !! value might be 10^-26 which for a km square grid cell
@@ -70,8 +70,8 @@ subroutine ice_ridging_init(G, IG, PF, CS, US)
   type(ice_ridging_CS),       pointer    :: CS     !< The ridging control structure.
   type(unit_scale_type),      intent(in) :: US     !< A structure with unit conversion factors.
 
-  integer (kind=int_kind) :: ntrcr, ncat, nilyr, nslyr, nblyr, nfsd, n_iso, n_aero
-  integer (kind=int_kind) :: nt_Tsfc, nt_sice, nt_qice, nt_alvl, nt_vlvl, nt_qsno
+  integer(kind=int_kind) :: ntrcr, ncat, nilyr, nslyr, nblyr, nfsd, n_iso, n_aero
+  integer(kind=int_kind) :: nt_Tsfc, nt_sice, nt_qice, nt_alvl, nt_vlvl, nt_qsno
   integer :: &
        krdg_redist = 0, &
        krdg_partic = 0
@@ -98,24 +98,24 @@ subroutine ice_ridging_init(G, IG, PF, CS, US)
   call get_param(PF, mdl, "ICEPACK_REBIN", CS%do_rebin, &
                  "Tell icepack_step_ridge to call rebin for us.", default=.false.)
   if (.not. CS%do_cleanup .and. CS%do_rebin) then
-    call SIS_error(WARNING,"ICEPACK_REBIN needs ICEPACK_CLEANUP")
+    call SIS_error(WARNING, "ICEPACK_REBIN needs ICEPACK_CLEANUP")
     CS%do_cleanup = .true.
   endif
 
-  ncat=IG%CatIce ! The number of sea-ice thickness categories
-  nilyr=IG%NkIce ! The number of ice layers per category
-  nslyr=IG%NkSnow ! The number if snow layers per category
-  nblyr=0 ! The number of bio/brine layers per category
-  nfsd=0 ! The number of floe size distribution layers
-  n_iso=0 ! The number of isotopes in use
-  n_aero=0 ! The number of aerosols in use
-  nt_Tsfc=1 ! Tracer index for ice/snow surface temperature
-  nt_qice=2 ! Starting index for ice enthalpy in layers
-  nt_qsno=2+nilyr ! Starting index for snow enthalpy
-  nt_sice=2+nilyr+nslyr ! Index for ice salinity
-! nt_alvl=2+2*nilyr+nslyr ! Index for level ice fraction
-! nt_vlvl=3+2*nilyr+nslyr ! Index for level ice volume fraction
-  ntrcr=2+2*nilyr+nslyr ! number of tracers in use
+  ncat = IG%CatIce ! The number of sea-ice thickness categories
+  nilyr = IG%NkIce ! The number of ice layers per category
+  nslyr = IG%NkSnow ! The number if snow layers per category
+  nblyr = 0 ! The number of bio/brine layers per category
+  nfsd = 0 ! The number of floe size distribution layers
+  n_iso = 0 ! The number of isotopes in use
+  n_aero = 0 ! The number of aerosols in use
+  nt_Tsfc = 1 ! Tracer index for ice/snow surface temperature
+  nt_qice = 2 ! Starting index for ice enthalpy in layers
+  nt_qsno = 2+nilyr ! Starting index for snow enthalpy
+  nt_sice = 2+nilyr+nslyr ! Index for ice salinity
+! nt_alvl = 2+2*nilyr+nslyr ! Index for level ice fraction
+! nt_vlvl = 3+2*nilyr+nslyr ! Index for level ice volume fraction
+  ntrcr = 2+2*nilyr+nslyr ! number of tracers in use
   ! (1,2) snow/ice surface temperature +
   ! (3) ice salinity*nilyr  + (4) pond thickness
 
@@ -142,9 +142,9 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
   type(ice_state_type),              intent(inout) :: IST !< A type describing the state of the sea ice.
   type(SIS_hor_grid_type),           intent(inout) :: G   !< G The ocean's grid structure.
   type(ice_grid_type),               intent(inout) :: IG  !< The sea-ice-specific grid structure.
-  real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), intent(inout) :: mca_ice  !< mass of ice?
-  real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), intent(inout) :: mca_snow !< mass of snow?
-  real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), intent(inout) :: mca_pond !< mass of pond water?
+  real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), intent(inout) :: mca_ice  !< mass of ice [R Z ~> kg m-2]
+  real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), intent(inout) :: mca_snow !< mass of snow [R Z ~> kg m-2]
+  real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), intent(inout) :: mca_pond !< mass of pond water [R Z ~> kg m-2]
   type(SIS_tracer_registry_type),    pointer       :: TrReg  !< TrReg - The registry of registered SIS ice and
                                                           !! snow tracers.
   type(ice_ridging_CS),              intent(in)    :: CS  !< The ridging control structure.
@@ -154,21 +154,21 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
   type(ocean_sfc_state_type), intent(in)           :: OSS !< A structure containing the arrays that describe
                                                           !! the ocean's surface state for the ice model.
   real, dimension(SZI_(G),SZJ_(G)), intent(out), optional :: rdg_rate !< Diagnostic of the rate of fractional
-                                                              !! area loss-gain due to ridging (1/s)
+                                                              !! area loss-gain due to ridging [s-1]
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG)), intent(inout), optional :: rdg_height !< A diagnostic of the ridged ice
                                                               !! height [Z ~> m]
 
 ! logical,                            intent(in)    :: dyn_Cgrid !<  True if using C-grid velocities, B-grid if False.
 
-  real :: dt_sec ! timestep in seconds
+  real :: dt_sec ! timestep in seconds [s]
   ! these strain metrics are calculated here from the velocities used for advection
   real :: sh_Dt ! sh_Dt is the horizontal tension (du/dx - dv/dy) including
-                ! all metric terms. [s-1]
+                ! all metric terms. [T-1 ~> s-1]
   real :: sh_Dd ! sh_Dd is the flow divergence (du/dx + dv/dy) including all
-                ! metric terms. [s-1]
+                ! metric terms. [T-1 ~> s-1]
   real, dimension(SZIB_(G),SZJB_(G)) :: &
     sh_Ds       ! sh_Ds is the horizontal shearing strain (du/dy + dv/dx)
-                ! including all metric terms. [s-1]
+                ! including all metric terms. [T-1 ~> s-1]
 
   integer :: i, j, k ! loop vars
   integer :: isc, iec, jsc, jec ! loop bounds
@@ -198,16 +198,16 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
        dardg1ndt  , & ! rate of fractional area loss by ridging ice [s-1]
        dardg2ndt  , & ! rate of fractional area gain by new ridges [s-1]
        dvirdgndt  , & ! rate of ice volume ridged [m s-1]
-       aparticn   , & ! participation function
-       krdgn      , & ! mean ridge thickness/thickness of ridging ice
-       araftn     , & ! rafting ice area
+       aparticn   , & ! participation function [nondim]
+       krdgn      , & ! mean ridge thickness or thickness of ridging ice [m]
+       araftn     , & ! rafting ice area [m2]
        vraftn     , & ! rafting ice volume [m]
-       aredistn   , & ! redistribution function: fraction of new ridge area
+       aredistn   , & ! redistribution function: fraction of new ridge area [nondim]
        vredistn       ! redistribution function: fraction of new ridge volume [m]
 
   real, dimension(IG%CatIce) :: &
        faero_ocn  , & ! aerosol flux to ocean [kg m-2 s-1]
-       flux_bio       ! all bio fluxes to ocean
+       flux_bio       ! all bio fluxes to ocean [various]
 
   real, dimension(IG%CatIce) :: &
        fiso_ocn       ! isotope flux to ocean [kg m-2 s-1]
@@ -218,28 +218,33 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
        ntrcr = 0     ! number of tracer level
 
   real :: &
-       del_sh        , & ! shear strain measure
+       del_sh        , & ! shear strain measure [s-1]
        rdg_conv = 0.0, & ! normalized energy dissipation from convergence [s-1]
-       rdg_shear= 0.0    ! normalized energy dissipation from shear [s-1]
+       rdg_shear = 0.0   ! normalized energy dissipation from shear [s-1]
 
   real, dimension(IG%CatIce) :: &
-       aicen, & ! concentration of ice
-       vicen, & ! volume per unit area of ice          (m)
-       vsnon, & ! volume per unit area of snow         (m)
-       tr_tmp   ! for temporary storage
+       aicen, & ! concentration of ice [nondim]
+       vicen, & ! volume per unit area of ice          [m]
+       vsnon, & ! volume per unit area of snow         [m]
+       tr_tmp   ! Temporary storage for efficiently reordering indices [various]
+
   ! ice tracers; ntr*(NkIce+NkSnow) guaranteed to be enough for all (intensive)
   real, dimension(4+2*IG%NkIce+IG%NkSnow,IG%CatIce) :: trcrn
+      ! A vector combining the properties across categories and depths within a cell, including
+      ! enthalpies per unit volume [R Q ~> J m-3], salinities [S ~> gSalt kg-1], and pond
+      ! water mass per unit area [R Z ~> kg m-2], with commented out code that also adds
+      ! the level area [m2] and level mass [kg]?
 
   real :: &
-       aice,    & ! sea ice concentration
-       aice0      ! concentration of open water
+       aice,    & ! sea ice concentration [nondim]
+       aice0      ! concentration of open water [nondim]
 
   integer, dimension(4+2*IG%NkIce+IG%NkSnow) :: &
        trcr_depend, & ! = 0 for aicen tracers, 1 for vicen, 2 for vsnon (weighting to use)
        n_trcr_strata  ! number of underlying tracer layers
 
   real, dimension(4+2*IG%NkIce+IG%NkSnow,3) :: &
-       trcr_base    ! = 0 or 1 depending on tracer dependency
+       trcr_base    ! = 0 or 1 depending on tracer dependency [nondim]
                     ! argument 2:  (1) aice, (2) vice, (3) vsno
 
   integer, dimension(4+2*IG%NkIce+IG%NkSnow,IG%CatIce) :: &
@@ -248,18 +253,23 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
   logical, dimension(IG%CatIce) :: &
        first_ice    ! true until ice forms
 
-  type(SIS_tracer_type), dimension(:), pointer :: Tr=>NULL() ! SIS2 tracers
-  real, dimension(:,:,:,:),       pointer    :: Tr_ice_enth_ptr=>NULL()  !< A pointer to the named tracer
-  real, dimension(:,:,:,:),       pointer    :: Tr_snow_enth_ptr=>NULL() !< A pointer to the named tracer
-  real, dimension(:,:,:,:),       pointer    :: Tr_ice_salin_ptr=>NULL() !< A pointer to the named tracer
-  real, dimension(:,:,:),         pointer    :: Tr_ice_alvl_ptr=>NULL()  !< A pointer to the named tracer
-  real, dimension(:,:,:),         pointer    :: Tr_ice_mlvl_ptr=>NULL()  !< A pointer to the named tracer
+  type(SIS_tracer_type), dimension(:), pointer :: Tr => NULL() ! SIS2 tracers
+  real, dimension(:,:,:,:), pointer :: Tr_ice_enth_ptr => NULL()
+      !< A pointer to the ice enthalpy per unit mass tracer [Q ~> J kg-1]
+  real, dimension(:,:,:,:), pointer :: Tr_snow_enth_ptr => NULL()
+      !< A pointer to the snow enthalpy per unit mass tracer [Q ~> J kg-1]
+  real, dimension(:,:,:,:), pointer :: Tr_ice_salin_ptr => NULL()
+      !< A pointer to the ice salinity tracer [S ~> gSalt kg-1]
+  ! real, dimension(:,:,:),   pointer :: Tr_ice_alvl_ptr => NULL()
+      !< A pointer to the level area tracer, perhaps in [m2]?
+  ! real, dimension(:,:,:),   pointer :: Tr_ice_mlvl_ptr => NULL()
+      !< A pointer to the level mass tracer, perhaps in [kg]?
 
   real :: rho_ice, rho_snow, rho_water ! Density of ice, snow and water [R ~> kg m-3]
   real :: Cp_water    ! The heat capacity of sea water [Q C-1 ~> J kg-1 degC-1]
   real :: Tf          ! The freezing temperature of sea water [C ~> degC]
-  real :: divu_adv
-  real :: asum        ! Sum of ice concentrations
+  real :: divu_adv    ! Perhaps the rate of divergence due to riding [s-1]
+  real :: asum        ! Sum of ice concentrations [nondim]
   integer :: m, n ! loop vars for tracer; n is tracer #; m is tracer layer
   integer :: nt_tsfc_in, nt_qice_in, nt_qsno_in, nt_sice_in
   integer :: nL_ice, nL_snow ! number of tracer levels
@@ -295,11 +305,11 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
     sh_Ds(I,J) = (2.0-G%mask2dBu(I,J)) * &
          (G%dxBu(I,J)*G%IdyBu(I,J)*(IST%u_ice_C(I,j+1)*G%IdxCu(I,j+1) - IST%u_ice_C(I,j)*G%IdxCu(I,j)) + &
          G%dyBu(I,J)*G%IdxBu(I,J)*(IST%v_ice_C(i+1,J)*G%IdyCv(i+1,J) - IST%v_ice_C(i,J)*G%IdyCv(i,J)))
-  enddo; enddo
+  enddo ; enddo
 
   ! set category limits; Icepack has a max on the largest, unlimited, category (why?)
 
-  hin_max(0)=0.0
+  hin_max(0) = 0.0
   do k=1,nCat
     hin_max(k) = US%Z_to_m * IG%mH_cat_bound(k) / Rho_ice
   end do
@@ -307,7 +317,7 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
   ! is thinner than hin_max(ncat).
   hin_max(nCat) = big
 
-  trcr_base = 0.0; n_trcr_strata = 0; nt_strata = 0 ! init some tracer vars
+  trcr_base = 0.0 ; n_trcr_strata = 0 ; nt_strata = 0 ! init some tracer vars
   ! When would we use icepack tracer "strata"?
 
   ! set icepack tracer index "nt_lvl" to (last) pond tracer so it gets dumped when
@@ -322,8 +332,8 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
 
 !  call IST_chksum('before ice ridging ', IST, G, US, IG)
 
-  if (present(rdg_rate)) rdg_rate(:,:)=0.0
-  do j=jsc,jec; do i=isc,iec
+  if (present(rdg_rate)) rdg_rate(:,:) = 0.0
+  do j=jsc,jec ; do i=isc,iec
     if ((G%mask2dT(i,j) .gt. 0.0) .and. (sum(IST%part_size(i,j,1:nCat)) .gt. 0.0)) then
     ! feed locations to Icepack's ridge_ice
 
@@ -361,12 +371,12 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
         del_sh = sqrt(sh_Dd**2 + 0.25 * (sh_Dt**2 + &
                      (0.25 * ((sh_Ds(I-1,J-1) + sh_Ds(I,J)) + &
                               (sh_Ds(I-1,J) + sh_Ds(I,J-1))))**2 ) )*US%s_to_T ! H&D eqn 9
-        rdg_conv  = -min(sh_Dd,0.0)*US%s_to_T              ! energy dissipated by convergence ...
+        rdg_conv  = -min(sh_Dd, 0.0)*US%s_to_T              ! energy dissipated by convergence ...
         rdg_shear = 0.5*(del_sh-abs(sh_Dd))*US%s_to_T      ! ... and by shear
 
         aice0 = IST%part_size(i,j,0)
         if (aice0<0.) then
-           aice0=0.
+          aice0 = 0.
         endif
         aice = 1.0 - aice0
 
@@ -378,9 +388,9 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
         opening = closing + divu_adv
 
         ntrcr = 0
-  !      Tr_ptr=>NULL()
+  !      Tr_ptr => NULL()
         if (TrReg%ntr>0) then ! load tracer array
-          ntrcr=ntrcr+1
+          ntrcr = ntrcr+1
           do k=1,ncat
             trcrn(ntrcr,k) = Cp_water * OSS%SST_C(i,j) * rho_water ! surface ocean enthalpy
                                                        ! copying across all categories.
@@ -388,19 +398,19 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
           trcr_depend(ntrcr) = 0; ! ice/snow surface temperature
           trcr_base(ntrcr,:) = 0.0; trcr_base(ntrcr,1) = 1.0; ! 1st index for area
           do k=1,nL_ice
-            ntrcr=ntrcr+1
+            ntrcr = ntrcr+1
             trcrn(ntrcr,1:ncat) = Tr_ice_enth_ptr(i,j,1:nCat,k) * rho_ice
             trcr_depend(ntrcr) = 1; ! 1 means ice-based tracer
             trcr_base(ntrcr,:) = 0.0; trcr_base(ntrcr,2) = 1.0; ! 2nd index for ice
           enddo
           do k=1,nL_snow
-            ntrcr=ntrcr+1
+            ntrcr = ntrcr+1
             trcrn(ntrcr,1:nCat) = Tr_snow_enth_ptr(i,j,1:nCat,k) * rho_snow
             trcr_depend(ntrcr) = 2; ! 2 means snow-based tracer
             trcr_base(ntrcr,:) = 0.0; trcr_base(ntrcr,3) = 1.0; ! 3rd index for snow
           enddo
           do k=1,nL_ice
-            ntrcr=ntrcr+1
+            ntrcr = ntrcr+1
             trcrn(ntrcr,1:nCat) = Tr_ice_salin_ptr(i,j,1:nCat,k)
             trcr_depend(ntrcr) = 1; ! 1 means ice-based tracer
             trcr_base(ntrcr,:) = 0.0; trcr_base(ntrcr,2) = 1.0; ! 2nd index for ice
@@ -421,7 +431,7 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
         trcr_depend(ntrcr) = 0; ! 0 means ice area-based tracer
         trcr_base(ntrcr,:) = 0.0; trcr_base(ntrcr,1) = 1.0; ! 1st index for ice area
 
-        if (ntrcr .ne. ntrcr_out ) call SIS_error(FATAL,'ntrcr mismatch with Icepack')
+        if (ntrcr .ne. ntrcr_out ) call SIS_error(FATAL, 'ntrcr mismatch with Icepack')
 
         dardg1dt = 0.0
         dardg2dt = 0.0
@@ -444,7 +454,7 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
         Tf = T_freeze(OSS%s_surf(i,j), IST%ITV)
 
         ! call Icepack routine; how are ponds treated?
-        call icepack_step_ridge (dt_sec,       ndtd,          &
+        call icepack_step_ridge(dt_sec,        ndtd,          &
                                  hin_max,                     &
                                  rdg_conv,     rdg_shear,     &
                                  aicen,                       &
@@ -475,11 +485,11 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
         if ( icepack_warnings_aborted() ) then
           call icepack_warnings_flush(0);
           call icepack_warnings_setabort(.false.)
-          call SIS_error(WARNING,'icepack_step_ridge error');
+          call SIS_error(WARNING, 'icepack_step_ridge error');
         endif
 
         ! pop pond off top of stack
-        tr_tmp(1:nCat)=trcrn(ntrcr,1:nCat)
+        tr_tmp(1:nCat) = trcrn(ntrcr,1:nCat)
 
         do k=1,nCat
           IST%mH_pond(i,j,k) = tr_tmp(k)
@@ -493,8 +503,8 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
                             i+G%idg_offset, j+G%jdg_offset, k, aicen(k), vicen(k)
               call SIS_error(WARNING, mesg, all_print=.true.)
             endif
-            vicen(k) = max(vicen(k),0.0)
-            vsnon(k) = max(vicen(k),0.0)
+            vicen(k) = max(vicen(k), 0.0)
+            vsnon(k) = max(vicen(k), 0.0)
           enddo
         endif
 
@@ -505,40 +515,40 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
                             i+G%idg_offset, j+G%jdg_offset, k, aicen(k), vsnon(k)
               call SIS_error(WARNING, mesg, all_print=.true.)
             endif
-            vsnon(k) = max(vsnon(k),0.0)
+            vsnon(k) = max(vsnon(k), 0.0)
           enddo
         endif
 
         if (TrReg%ntr>0) then
           ! unload tracer array reversing order of load -- stack-like fashion
 
-  !        tr_tmp(1:nCat)=trcrn(ntrcr-1,1:nCat)
+  !        tr_tmp(1:nCat) = trcrn(ntrcr-1,1:nCat)
   !        Tr_ice_mlvl_ptr(i,j,1:nCat,1) = tr_tmp(1:nCat)
-  !        tr_tmp(1:nCat)=trcrn(ntrcr-2,1:nCat)
+  !        tr_tmp(1:nCat) = trcrn(ntrcr-2,1:nCat)
   !        Tr_ice_alvl_ptr(i,j,1:nCat,1) = tr_tmp(1:nCat)
 
-           do k=1,nL_ice
-             tr_tmp(1:nCat)=trcrn(1+k,1:nCat)
-             Tr_ice_enth_ptr(i,j,1:nCat,k) = tr_tmp(1:nCat) / rho_ice
-           enddo
+          do k=1,nL_ice
+            tr_tmp(1:nCat) = trcrn(1+k,1:nCat)
+            Tr_ice_enth_ptr(i,j,1:nCat,k) = tr_tmp(1:nCat) / rho_ice
+          enddo
 
-           do k=1,nL_snow
-             tr_tmp(1:nCat)=trcrn(1+nl_ice+k,1:ncat)
-             Tr_snow_enth_ptr(i,j,1:nCat,k) = tr_tmp(1:nCat) / rho_snow
-           enddo
+          do k=1,nL_snow
+            tr_tmp(1:nCat) = trcrn(1+nl_ice+k,1:ncat)
+            Tr_snow_enth_ptr(i,j,1:nCat,k) = tr_tmp(1:nCat) / rho_snow
+          enddo
 
-           do k=1,nL_ice
-             tr_tmp(1:nCat)=trcrn(1+k+nl_ice+nl_snow,1:nCat)
-             Tr_ice_salin_ptr(i,j,1:nCat,k) =  tr_tmp(1:nCat)
-           enddo
+          do k=1,nL_ice
+            tr_tmp(1:nCat) = trcrn(1+k+nl_ice+nl_snow,1:nCat)
+            Tr_ice_salin_ptr(i,j,1:nCat,k) =  tr_tmp(1:nCat)
+          enddo
 
         endif ! have tracers to unload
 
         ! ! output: snow/ice masses/thicknesses
         do k=1,nCat
           if (aicen(k) < CS%area_underflow) then
-             aicen(k)=0.0
-             vicen(k)=0.0
+            aicen(k) = 0.0
+            vicen(k) = 0.0
           endif
           if (aicen(k) > 0.0) then
             IST%part_size(i,j,k)  = aicen(k)
@@ -565,7 +575,7 @@ subroutine ice_ridging(IST, G, IG, mca_ice, mca_snow, mca_pond, TrReg, CS, US, d
       IST%water_to_ocn(i,j) = IST%water_to_ocn(i,j) - sum(mca_pond(i,j,:));
 
     endif ! part_sz
-  enddo; enddo ! j, i
+  enddo ; enddo ! j, i
 
 !  call IST_chksum('after ice ridging ', IST, G, US, IG)
 

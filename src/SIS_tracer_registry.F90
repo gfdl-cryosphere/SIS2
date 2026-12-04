@@ -46,51 +46,51 @@ public SIS_tracer_registry_init, SIS_tracer_registry_end
 !> A type that describes a SIS tracer field
 type, public :: SIS_tracer_type
   real, dimension(:,:,:,:), &
-    pointer :: t => NULL()   !< The array containing the tracer concentration, with dimensions
-                             !! of x-, y-, category, and layer.
+    pointer :: t => NULL()   !< The array containing the tracer concentration [CU ~> conc], with
+                             !! dimensions of x-, y-, category, and layer.
   integer :: nL = 0          !< The number of vertical layers for this tracer.
-  real :: massless_val = 0.0 !< A value to use in massless layers.
+  real :: massless_val = 0.0 !< A value to use in massless layers [CU ~> conc].
   real, dimension(:,:), &
     pointer :: ad2d_x => NULL() !< The x-direction advective flux summed vertically and across
-                                !! ice category [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                !! ice category [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:), &
     pointer :: ad2d_y => NULL() !< The y-direction advective flux summed vertically and across
-                                !! ice category [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                !! ice category [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:), &
-    pointer :: ad3d_x => NULL() !< The vertically summed x-direction advective flux [Conc R Z L2 T-1 ~> Conc kg s-1].
+    pointer :: ad3d_x => NULL() !< The vertically summed x-direction advective flux [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:), &
-    pointer :: ad3d_y => NULL() !< The vertically summed y-direction advective flux [Conc R Z L2 T-1 ~> Conc kg s-1].
+    pointer :: ad3d_y => NULL() !< The vertically summed y-direction advective flux [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:,:), &
     pointer :: ad4d_x => NULL() !< The x-direction advective flux by ice category and layer in
-                                !! units of [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                !! units of [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:,:), &
     pointer :: ad4d_y => NULL() !< The y-direction advective flux by ice category and layer in
-                                !! units of [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                !! units of [CU R Z L2 T-1 ~> conc kg s-1].
 !  real, dimension(:,:), &
-!    pointer :: snow_flux_tr => NULL() !< Concentration of the tracer in snow (for salinity = 0.0)
+!    pointer :: snow_flux_tr => NULL() !< Concentration of the tracer in snow (for salinity = 0.0) [CU ~> conc]
   real, dimension(:,:,:), &
-    pointer :: ocean_BC => NULL() !< Value of the tracer at the ice-ocean boundary
+    pointer :: ocean_BC => NULL() !< Value of the tracer at the ice-ocean boundary [CU ~> conc]
   real, dimension(:,:,:), &
-    pointer :: snow_BC => NULL() !< Value of the tracer at the snow-ice boundary
+    pointer :: snow_BC => NULL() !< Value of the tracer at the snow-ice boundary [CU ~> conc]
 
   ! @ashao: OBC NOT IMPLEMENTED YET
-  real :: OBC_inflow_conc = 0.0 !< A tracer concentration for generic inflows.
+  real :: OBC_inflow_conc = 0.0 !< A tracer concentration for generic inflows [CU ~> conc]
   real, dimension(:,:,:), &
     pointer :: OBC_in_u => NULL()  !< Structured values for flow into the domain through u-face open
-                                   !! boundaries.
+                                   !! boundaries [CU ~> conc]
   real, dimension(:,:,:), &
     pointer :: OBC_in_v => NULL()  !< Structured values for flow into the domain through v-face open
-                                   !! boundaries.
+                                   !! boundaries [CU ~> conc]
   character(len=32) :: name        !< A tracer name for error messages.
   real :: conc_scale = 1.0         !< A scaling factor used to convert the concentrations
-                                   !! of this tracer to its desired units.
+                                   !! of this tracer to its desired units [CU conc-1 ~> 1]
   logical :: nonnegative = .false. !< If true, this tracer can not be negative
   logical :: is_passive  = .false. !< True if this ice tracer is passive
 end type SIS_tracer_type
 
 !> A type that can be used to create arrays of pointers
 type, public :: p3d
-  real, dimension(:,:,:), pointer :: p => NULL() !< A pointer to a 3-d array
+  real, dimension(:,:,:), pointer :: p => NULL() !< A pointer to a 3-d array [CU ~> conc]
 end type p3d
 
 !> The SIS tracer registry
@@ -113,55 +113,55 @@ subroutine register_SIS_tracer(tr1, G, IG, nLtr, name, param_file, TrReg, snow_t
   type(SIS_hor_grid_type), intent(in) :: G   !< The horizontal grid type
   type(ice_grid_type),     intent(in) :: IG  !< The sea-ice specific grid type
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG),nLtr), &
-                   target, intent(in) :: tr1 !< The pointer to the tracer, in arbitrary
-                                             !! concentration units [Conc], and dimensions of
+                   target, intent(in) :: tr1 !< The pointer to the tracer, in arbitrary rescaled
+                                             !! concentration units [CU ~> conc], and dimensions of
                                              !! i-, j-, category, and layer.
   character(len=*),        intent(in) :: name  !< The name to be used in messages about the tracer.
   type(param_file_type),   intent(in) :: param_file !< A structure to parse for run-time parameters
   type(SIS_tracer_registry_type), &
                            pointer    :: TrReg !< A pointer to the SIS tracer registry
   logical,       optional, intent(in) :: snow_tracer !< If present and true, this is a snow tracer.
-  real,          optional, intent(in) :: massless_val !< The value to use to fill in massless categories.
+  real,          optional, intent(in) :: massless_val !< The value to use to fill in massless categories [CU ~> conc]
   real, dimension(:,:), &
                  optional, pointer    :: ad_2d_x !< An array for the x-direction advective flux summed
-                                             !! vertically and across ice category [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! vertically and across ice category [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:), &
                  optional, pointer    :: ad_2d_y !< An array for the Y-direction advective flux summed
-                                             !! vertically and across ice category [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! vertically and across ice category [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:), &
                  optional, pointer    :: ad_3d_x !< An array for the vertically summed x-direction
-                                             !! advective flux [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! advective flux [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:), &
                  optional, pointer    :: ad_3d_y !< An array for the vertically summed y-direction
-                                             !! advective flux [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! advective flux [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:,:), &
                  optional, pointer    :: ad_4d_x !< An array for the x-direction advective flux by
-                                             !! ice category and layer [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! ice category and layer [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:,:), &
                  optional, pointer    :: ad_4d_y  !< An array for the x-direction advective flux by
-                                             !! ice category and layer [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! ice category and layer [CU R Z L2 T-1 ~> conc kg s-1].
   real,          optional, intent(in) :: OBC_inflow !<  The value of the tracer for all inflows via
                                              !! the open boundary conditions for which OBC_in_u or
-                                             !! OBC_in_v are not specified, in the same units as tr [Conc].
+                                             !! OBC_in_v are not specified, in the same units as tr [CU ~> conc].
   real, dimension(:,:,:), &
                  optional, pointer    :: OBC_in_u !< The value of the tracer at inflows through u-faces
-                                             !! of tracer cells, in the same units as tr [Conc].
+                                             !! of tracer cells, in the same units as tr [CU ~> conc].
   real, dimension(:,:,:), &
                  optional, pointer    :: OBC_in_v !< The value of the tracer at inflows through v-faces
-                                             !! of tracer cells, in the same units as tr [Conc].
+                                             !! of tracer cells, in the same units as tr [CU ~> conc].
   logical,       optional, intent(in) :: nonnegative !< If true, this tracer should never be negative.
   real, dimension(:,:,:), &
-                 optional, pointer    :: ocean_BC !< Value of the tracer at the ice-ocean boundary
+                 optional, pointer    :: ocean_BC !< Value of the tracer at the ice-ocean boundary [CU ~> conc]
   real, dimension(:,:,:), &
-                 optional, pointer    :: snow_BC  !< Value of the tracer at the snow-ice boundary
+                 optional, pointer    :: snow_BC  !< Value of the tracer at the snow-ice boundary [CU ~> conc]
   logical,       optional, intent(in) :: is_passive  !< True if this ice tracer is passive
   real,          optional, intent(in) :: conc_scale  !< A scaling factor used to convert the concentration
-                                                     !! of this tracer to its desired units.
+                                                     !! of this tracer to its desired units [CU conc-1 ~> 1]
   ! This subroutine registers a tracer to be advected.
 
   ! Local variables
   logical :: snow_tr
-  type(SIS_tracer_type), pointer :: Tr_here=>NULL()
+  type(SIS_tracer_type), pointer :: Tr_here => NULL()
   character(len=256) :: mesg    ! Message for error messages.
 
   if (.not. associated(TrReg)) call SIS_tracer_registry_init(param_file, TrReg)
@@ -171,7 +171,7 @@ subroutine register_SIS_tracer(tr1, G, IG, nLtr, name, param_file, TrReg, snow_t
   if (TrReg%ntr>=MAX_FIELDS_) then
     write(mesg,'("Increase MAX_FIELDS_ in SIS_memory.h to at least ",I3," to allow for &
         &all the tracers being registered via register_SIS_tracer.")') TrReg%ntr+1
-    call SIS_error(FATAL,"MOM register_SIS_tracer: "//mesg)
+    call SIS_error(FATAL, "MOM register_SIS_tracer: "//mesg)
   endif
 
   TrReg%ntr = TrReg%ntr + 1
@@ -224,7 +224,7 @@ subroutine register_SIS_tracer(tr1, G, IG, nLtr, name, param_file, TrReg, snow_t
   ! This is set as the default to guard against operations being performed on
   ! active tracers twice
   TrReg%Tr_ice(TrReg%ntr)%is_passive = .false.
-  if(present(is_passive)) TrReg%Tr_ice(TrReg%ntr)%is_passive = is_passive
+  if (present(is_passive)) TrReg%Tr_ice(TrReg%ntr)%is_passive = is_passive
 
 end subroutine register_SIS_tracer
 
@@ -238,11 +238,11 @@ subroutine register_SIS_tracer_pair(ice_tr, nL_ice, name_ice, snow_tr, nL_snow, 
   type(ice_grid_type),     intent(in) :: IG  !< The sea-ice specific grid type
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG),nL_ice), &
                    target, intent(in) :: ice_tr !<  The pointer to the ice tracer, in arbitrary
-                                               !! concentration units [Conc], and dimensions
+                                               !! concentration units [CU ~> conc], and dimensions
                                                !! of i-, j-, category, and layer.
   real, dimension(SZI_(G),SZJ_(G),SZCAT_(IG),nL_snow), &
                    target, intent(in) :: snow_tr !< The pointer to the snow tracer, in arbitrary
-                                               !! concentration units [Conc], and dimensions
+                                               !! concentration units [CU ~> conc], and dimensions
                                                !! of i-, j-, category, and layer.
   character(len=*),        intent(in) :: name_ice !< The name to be used in messages about the tracer.
   character(len=*),        intent(in) :: name_snow !< The name to be used in messages about the tracer.
@@ -250,9 +250,9 @@ subroutine register_SIS_tracer_pair(ice_tr, nL_ice, name_ice, snow_tr, nL_snow, 
   type(SIS_tracer_registry_type), &
                            pointer    :: TrReg !< A pointer to the SIS tracer registry
   real,          optional, intent(in) :: massless_iceval !< The values to use to fill in
-                                               !! massless ice categories.
+                                               !! massless ice categories [CU ~> conc].
   real,          optional, intent(in) :: massless_snowval !< The values to use to fill in
-                                               !! massless snow categories.
+                                               !! massless snow categories [CU ~> conc].
   logical,       optional, intent(in) :: nonnegative !< If true, this tracer should never be negative.
   logical,       optional, intent(in) :: is_passive  !< True if this ice tracer is passive
 ! This subroutine registers a pair of ice and snow tracers to be advected.
@@ -264,7 +264,7 @@ subroutine register_SIS_tracer_pair(ice_tr, nL_ice, name_ice, snow_tr, nL_snow, 
   if (TrReg%ntr>=MAX_FIELDS_) then
     write(mesg,'("Increase MAX_FIELDS_ in SIS_memory.h to at least ",I3," to allow for &
         &all the tracers being registered via register_SIS_tracer.")') TrReg%ntr+1
-    call SIS_error(FATAL,"MOM register_SIS_tracer: "//mesg)
+    call SIS_error(FATAL, "MOM register_SIS_tracer: "//mesg)
   endif
 
   TrReg%ntr = TrReg%ntr + 1
@@ -299,25 +299,25 @@ subroutine SIS_unpack_passive_ice_tr(i, j, cat, nkice, TrReg, TrLay)
   integer,                        intent(in)    :: nkice !< Number of levels in the ice
   type(SIS_tracer_registry_type), intent(in)    :: TrReg !< Main tracer registry
   real, dimension(0:,:),          intent(inout) :: TrLay !< Array to hold vertical slice
-                                                         !! of passive tracers
+                                                         !! of passive tracers [CU ~> conc]
 
   integer :: m, tr, pass_idx
 
   pass_idx = 0
   do tr=1,TrReg%ntr
-    if(TrReg%Tr_ice(tr)%is_passive) then
+    if (TrReg%Tr_ice(tr)%is_passive) then
       pass_idx = pass_idx + 1
       ! Copy from main tracer array
       do m=1,nkice ; TrLay(m,pass_idx) = TrReg%Tr_ice(tr)%t(i,j,cat,m) ; enddo
 
       ! Set snow and ice boundary conditions (if they exist)
-      if(associated(TrReg%Tr_ice(tr)%ocean_BC)) then
+      if (associated(TrReg%Tr_ice(tr)%ocean_BC)) then
         TrLay(NkIce+1,pass_idx) = TrReg%Tr_ice(tr)%ocean_BC(i,j,cat)
       else
         TrLay(NkIce+1,pass_idx) = 0.0
       endif
 
-      if(associated(TrReg%Tr_ice(tr)%snow_BC)) then
+      if (associated(TrReg%Tr_ice(tr)%snow_BC)) then
         TrLay(0,pass_idx) = TrReg%Tr_ice(tr)%snow_BC(i,j,cat)
       else
         TrLay(0,pass_idx) = 0.0
@@ -335,13 +335,13 @@ subroutine SIS_repack_passive_ice_tr(i, j, cat, nkice, TrReg, TrLay)
   integer,                        intent(in   ) :: nkice !< Number of levels in the ice
   type(SIS_tracer_registry_type), intent(inout) :: TrReg !< Main tracer registry
   real, dimension(0:,:),          intent(inout) :: TrLay !< Array to hold vertical slice
-                                                         !! of passive tracers
+                                                         !! of passive tracers [CU ~> conc]
 
   integer :: m, tr, pass_idx
 
   pass_idx = 0
   do tr=1,TrReg%ntr
-    if(TrReg%Tr_ice(tr)%is_passive) then
+    if (TrReg%Tr_ice(tr)%is_passive) then
       pass_idx = pass_idx + 1
       ! Copy values back to tracer array
       do m=1,nkice ; TrReg%Tr_ice(tr)%t(i,j,cat,m) = TrLay(m,pass_idx) ; enddo
@@ -358,7 +358,7 @@ integer function SIS_count_passive_tracers(TrReg)
 
   SIS_count_passive_tracers = 0
   do tr=1,TrReg%ntr
-    if( TrReg%Tr_ice(tr)%is_passive ) then
+    if ( TrReg%Tr_ice(tr)%is_passive ) then
       SIS_count_passive_tracers = SIS_count_passive_tracers + 1
     endif
   enddo
@@ -369,7 +369,7 @@ end function SIS_count_passive_tracers
 subroutine get_SIS_tracer_pointer(name, TrReg, Tr_ptr, nLayer)
   character(len=*),               intent(in) :: name  !< The tracer name being queried for
   type(SIS_tracer_registry_type), intent(in) :: TrReg !< A pointer to the SIS tracer registry
-  real, dimension(:,:,:,:),       pointer    :: Tr_ptr !< A pointer to the named tracer
+  real, dimension(:,:,:,:),       pointer    :: Tr_ptr !< A pointer to the named tracer [CU ~> conc]
   integer,                        intent(out):: nLayer !< The number of layers for this tracer
 
   integer :: m
@@ -400,7 +400,7 @@ subroutine update_SIS_tracer_halos(TrReg, G, complete)
   logical :: do_complete, comp_here
   integer :: m, n, last_ice_tr
 
-  do_complete = .true. ; if (present(complete)) do_complete=complete
+  do_complete = .true. ; if (present(complete)) do_complete = complete
   if (TrReg%ntr==0) return
 
   last_ice_tr = -1
@@ -511,17 +511,17 @@ subroutine add_SIS_tracer_OBC_values(name, TrReg, OBC_inflow, OBC_in_u, OBC_in_v
                            pointer    :: TrReg !< A pointer to the SIS tracer registry
   real,          optional, intent(in) :: OBC_inflow !<  The value of the tracer for all inflows via
                                              !! the open boundary conditions for which OBC_in_u or
-                                             !! OBC_in_v are not specified, in the same units as tr [Conc].
+                                             !! OBC_in_v are not specified, in the same units as tr [CU ~> conc].
   real, dimension(:,:,:), &
                  optional, pointer    :: OBC_in_u !< The value of the tracer at inflows through u-faces
-                                             !! of tracer cells, in the same units as tr [Conc].
+                                             !! of tracer cells, in the same units as tr [CU ~> conc].
   real, dimension(:,:,:), &
                  optional, pointer    :: OBC_in_v !< The value of the tracer at inflows through v-faces
-                                             !! of tracer cells, in the same units as tr [Conc].
+                                             !! of tracer cells, in the same units as tr .
 ! This subroutine adds open boundary condition concentrations for a tracer that
 ! has previously been registered by a call to register_SIS_tracer.
 
-  type(SIS_tracer_type), pointer :: Tr_here=>NULL()
+  type(SIS_tracer_type), pointer :: Tr_here => NULL()
   integer :: m
 
   if (.not. associated(TrReg)) call SIS_error(FATAL, "add_SIS_tracer_OBC_values :"// &
@@ -555,27 +555,27 @@ subroutine add_SIS_tracer_diagnostics(name, TrReg, ad_2d_x, ad_2d_y, ad_3d_x, &
                            pointer    :: TrReg !< A pointer to the SIS tracer registry
   real, dimension(:,:), &
                  optional, pointer    :: ad_2d_x !< An array for the x-direction advective flux summed
-                                             !! vertically and across ice category [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! vertically and across ice category [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:), &
                  optional, pointer    :: ad_2d_y !< An array for the Y-direction advective flux summed
-                                             !! vertically and across ice category [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! vertically and across ice category [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:), &
                  optional, pointer    :: ad_3d_x !< An array for the vertically summed x-direction
-                                             !! advective flux [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! advective flux [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:), &
                  optional, pointer    :: ad_3d_y !< An array for the vertically summed y-direction
-                                             !! advective flux [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! advective flux [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:,:), &
                  optional, pointer    :: ad_4d_x !< An array for the x-direction advective flux by
-                                             !! ice category and layer [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! ice category and layer [CU R Z L2 T-1 ~> conc kg s-1].
   real, dimension(:,:,:,:), &
                  optional, pointer    :: ad_4d_y  !< An array for the x-direction advective flux by
-                                             !! ice category and layer [Conc R Z L2 T-1 ~> Conc kg s-1].
+                                             !! ice category and layer [CU R Z L2 T-1 ~> conc kg s-1].
 
 ! This subroutine adds diagnostic arrays for a tracer that has previously been
 ! registered by a call to register_SIS_tracer.
 
-  type(SIS_tracer_type), pointer :: Tr_here=>NULL()
+  type(SIS_tracer_type), pointer :: Tr_here => NULL()
   integer :: m
 
   if (.not. associated(TrReg)) call SIS_error(FATAL, "add_SIS_tracer_diagnostics: "// &
@@ -656,7 +656,7 @@ subroutine SIS_tracer_registry_init(param_file, TrReg)
   if (init_calls > 1) then
     write(mesg,'("SIS_tracer_registry_init called ",I3, &
       &" times with different registry pointers.")') init_calls
-    call SIS_error(WARNING,"SIS_tracer"//mesg)
+    call SIS_error(WARNING, "SIS_tracer"//mesg)
   endif
 
 end subroutine SIS_tracer_registry_init
